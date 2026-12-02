@@ -189,3 +189,12 @@ export function CheckIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function CheckCircleIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth="2" {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12 2.5 2.5L16 9" />
+    </Icon>
+  )
+}

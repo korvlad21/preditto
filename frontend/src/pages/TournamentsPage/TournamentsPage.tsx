@@ -3,7 +3,13 @@ import { useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { API_STATUS, getAllTournaments, selectTournament } from '../../api/tournaments.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
-import { CalendarIcon, CheckIcon, TrophyIcon, UserIcon } from '../../components/Icons/Icons.tsx'
+import {
+  CalendarIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  TrophyIcon,
+  UserIcon,
+} from '../../components/Icons/Icons.tsx'
 import type {
   GetAllTournamentsRequest,
   Tournament,
@@ -110,11 +116,16 @@ function TournamentCard({ tournament: t, notice, isBusy, disabled, onSelect }: C
         <span className={`tournament-status tournament-status--${t.status}`}>
           {STATUS_LABELS[t.status]}
         </span>
-        {t.isCurrent && (
+        {t.isCurrent ? (
           // Receives focus after a successful selection.
           <span id={`tournament-${t.id}-current`} className="tournament-card__current" tabIndex={-1}>
             <CheckIcon />
             Текущий турнир
+          </span>
+        ) : t.isParticipating && (
+          <span className="tournament-card__participating">
+            <CheckCircleIcon />
+            Вы участвуете
           </span>
         )}
       </div>
