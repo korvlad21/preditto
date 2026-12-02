@@ -55,5 +55,6 @@ export interface Tournament {
   prizePool?: number
   // Percent of the pool per place.
   prizes?: { place: number; percent: number }[]
+  isParticipating: boolean
   isCurrent: boolean
 }

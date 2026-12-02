@@ -53,6 +53,7 @@ export function toTournament(dto: TournamentDto, now: Date = new Date()): Tourna
     entryFee: dto.cost_amount ?? undefined,
     currency: dto.amount_currency ?? undefined,
     prizes: prizes.length > 0 ? prizes : undefined,
+    isParticipating: dto.is_participate,
     isCurrent: dto.is_selected_tournament,
   }
 }

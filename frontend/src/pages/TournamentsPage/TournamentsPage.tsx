@@ -181,8 +181,7 @@ function TournamentCard({ tournament: t, notice, isBusy, disabled, onSelect }: C
         </div>
       )}
 
-      {/* The selection can only be changed to another tournament, not cleared. */}
-      {!t.isCurrent && (
+      {t.isParticipating && !t.isCurrent && (
         <button
           type="button"
           className="tournament-card__action ui-button-outline"
