@@ -18,7 +18,6 @@ func NewPredictionRepository(db *sql.DB) *PredictionRepository {
 }
 
 var (
-	ErrParticipantNotFound  = errors.New("active tournament participant not found")
 	ErrPredictionsNotOpen   = errors.New("stage predictions have not opened")
 	ErrPredictionLocked     = errors.New("match closed for predictions")
 	ErrPredictionCalculated = errors.New("prediction already calculated")

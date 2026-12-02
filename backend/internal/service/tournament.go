@@ -12,21 +12,29 @@ import (
 var ErrTournamentUpdateFailed = errors.New("tournament selection update failed")
 
 type TournamentService struct {
-	repo  *repository.TournamentRepository
-	users *repository.UserRepository
+	repo         *repository.TournamentRepository
+	users        *repository.UserRepository
+	participants *TournamentParticipantService
 }
 
-func NewTournamentService(repo *repository.TournamentRepository, users *repository.UserRepository) *TournamentService {
-	return &TournamentService{repo: repo, users: users}
+func NewTournamentService(repo *repository.TournamentRepository, users *repository.UserRepository, participants *TournamentParticipantService) *TournamentService {
+	return &TournamentService{repo: repo, users: users, participants: participants}
 }
 
 func (s *TournamentService) SelectTournament(ctx context.Context, userID, tournamentID int64) error {
-	exists, err := s.repo.Exists(ctx, tournamentID)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		return repository.ErrTournamentNotFound
+	if _, err := s.participants.GetParticipantInfo(ctx, userID, tournamentID); err != nil {
+		if !errors.Is(err, repository.ErrNotFound) {
+			return err
+		}
+		// The participant's foreign key guarantees existence on the success path.
+		exists, err := s.repo.Exists(ctx, tournamentID)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return repository.ErrTournamentNotFound
+		}
+		return repository.ErrParticipantNotFound
 	}
 	if err := s.users.UpdateSelectedTournament(ctx, userID, &tournamentID); err != nil {
 		return fmt.Errorf("%w: %w", ErrTournamentUpdateFailed, err)

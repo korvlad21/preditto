@@ -88,10 +88,13 @@ and removes that schema afterward.
 Send `Content-Type: application/json` and a body such as `{"id":201}`. The ID must
 be a positive signed 64-bit JSON integer; missing IDs and `null` are rejected.
 The authenticated user comes exclusively from `middleware.CurrentUser(c)`.
-No membership or tournament-status restriction is imposed.
+The authenticated user must have active participation in the requested tournament.
+An absent participation row or a row with status `not_paid` or `blocked`
+returns 403 and leaves the current selection intact. The tournament's own
+status does not restrict selection.
 
-HTTP 200 returns exactly `{"success":true}`, including when selecting the same
-tournament again. Errors include `success:false` and the shared error
+HTTP 200 returns exactly `{"success":true}`, including when an active participant
+selects the same tournament again. Errors include `success:false` and the shared error
 code, for example:
 
 ```json
@@ -107,22 +110,25 @@ code, for example:
 | 400 | `TOURNAMENT_ID_REQUIRED` | Missing or null ID |
 | 400 | `INVALID_TOURNAMENT_ID` | Nonpositive ID, incorrect JSON type, or integer overflow |
 | 400 | `INVALID_REQUEST` | Empty, malformed, or incompatible JSON body |
+| 403 | `TOURNAMENT_PARTICIPANT_NOT_FOUND` | The authenticated user has no active participation in the requested tournament |
 | 404 | `TOURNAMENT_NOT_FOUND` | Tournament does not exist |
 | 404 | `USER_INFO_NOT_FOUND` | The current user's profile row is missing |
 | 404 | `USER_NOT_FOUND` | The authenticated user no longer exists |
 | 500 | `TOURNAMENT_UPDATE_FAILED` | Selection could not be saved |
-| 500 | `INTERNAL_ERROR` | User loading or tournament lookup failed, or user context is unavailable |
+| 500 | `INTERNAL_ERROR` | User loading, participation lookup or tournament lookup failed, or user context is unavailable |
 
 The router receives the same protected group as the user routes, with
 `RequireAuth` before `LoadUser`. All handler and middleware errors use
 `response.AbortError`. Internal database details are never exposed.
 
-`TournamentService.SelectTournament` checks existence before saving.
+`TournamentService.SelectTournament` reuses the active participant lookup for the
+authenticated user and requested tournament. When no active row matches, it
+checks tournament existence to distinguish 403 from 404.
 `UserRepository.UpdateSelectedTournament(ctx, userID, tournamentID *int64)` in
 `repository/user.go` updates only the existing `user_info` row; `nil` writes SQL
 NULL for future reset operations. Zero affected rows return `ErrNotFound`.
 The selected-tournament foreign-key violation maps to `ErrTournamentNotFound`,
-covering deletion between the existence check and update. No profile is created
+covering deletion between the participant lookup and update. No profile is created
 implicitly. The handler updates the shared user snapshot only after the write
 succeeds; subsequent requests load the selection afresh with the same token.
 

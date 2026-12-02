@@ -26,13 +26,14 @@ func NewTournamentHandler(service *service.TournamentService) *TournamentHandler
 // SelectTournament select the current user tournament.
 // @Summary Select the current user tournament
 // @Tags Tournaments
-// @Description Requires an existing profile and tournament, without membership or status restrictions. Repeated selection succeeds. Success omits data. Cache-Control: no-store.
+// @Description Requires an existing profile and active participation in the requested tournament. The tournament's own status does not restrict selection. Repeated selection succeeds while participation is active. Success omits data. Cache-Control: no-store.
 // @Accept json
 // @Param request body tournamentsdto.SelectTournamentRequest true "JSON request body"
 // @Produce json
 // @Success 200 {object} apidocs.EmptySuccess
 // @Failure 401 {object} apidocs.Error "UNAUTHORIZED (missing, invalid or expired access token)"
 // @Failure 400 {object} apidocs.Error "TOURNAMENT_ID_REQUIRED (missing/null id), INVALID_TOURNAMENT_ID (nonpositive, wrong type or overflow), INVALID_REQUEST (invalid body)"
+// @Failure 403 {object} apidocs.Error "TOURNAMENT_PARTICIPANT_NOT_FOUND (no active participation in the requested tournament)"
 // @Failure 404 {object} apidocs.Error "USER_NOT_FOUND, USER_INFO_NOT_FOUND or TOURNAMENT_NOT_FOUND"
 // @Failure 500 {object} apidocs.Error "TOURNAMENT_UPDATE_FAILED or INTERNAL_ERROR"
 // @Security BearerAuth
@@ -63,6 +64,8 @@ func (h *TournamentHandler) SelectTournament(c *gin.Context) {
 	}
 	if err := h.service.SelectTournament(c.Request.Context(), user.ID, *req.ID); err != nil {
 		switch {
+		case errors.Is(err, repository.ErrParticipantNotFound):
+			response.AbortError(c, http.StatusForbidden, response.TournamentParticipantNotFound)
 		case errors.Is(err, repository.ErrTournamentNotFound):
 			response.AbortError(c, http.StatusNotFound, response.TournamentNotFound)
 		case errors.Is(err, repository.ErrNotFound):

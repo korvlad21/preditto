@@ -888,7 +888,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Requires an existing profile and tournament, without membership or status restrictions. Repeated selection succeeds. Success omits data. Cache-Control: no-store.",
+                "description": "Requires an existing profile and active participation in the requested tournament. The tournament's own status does not restrict selection. Repeated selection succeeds while participation is active. Success omits data. Cache-Control: no-store.",
                 "consumes": [
                     "application/json"
                 ],
@@ -925,6 +925,12 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "UNAUTHORIZED (missing, invalid or expired access token)",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "403": {
+                        "description": "TOURNAMENT_PARTICIPANT_NOT_FOUND (no active participation in the requested tournament)",
                         "schema": {
                             "$ref": "#/definitions/apidocs.Error"
                         }

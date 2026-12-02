@@ -9,6 +9,8 @@ import (
 	"preditto/internal/model"
 )
 
+var ErrParticipantNotFound = errors.New("active tournament participant not found")
+
 type TournamentParticipantRepository struct {
 	db *sql.DB
 }

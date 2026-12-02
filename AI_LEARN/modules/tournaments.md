@@ -9,7 +9,7 @@ Owns tournament listing, user selection coordination, participant/prize projecti
 | Protected POST route | Successful result |
 | --- | --- |
 | `/api/tournaments/get_all_tournaments` | 200, data.tournaments; optional status and is_participate JSON filters, no required body |
-| `/api/tournaments/select_tournament` | 200, success without data; JSON id required |
+| `/api/tournaments/select_tournament` | 200, success without data; JSON id and active participation required |
 
 Both routes require RequireAuth followed by LoadUser. The [tournament API contract](../../backend/docs/tournaments.md) owns exact fields, error codes and examples, using the [shared response contract](../../backend/docs/responses.md).
 
@@ -23,7 +23,7 @@ The optional is_participate boolean combines with the tournament-status filter u
 
 Prize joins for places 1/2/3 each match at most one row by the composite key. Active participant counts are grouped before joining and count distinct user IDs, preventing multiplied rows. The query filters participation status, not account status. Missing prize rules stay null and absent active participants yield zero. A null selection, including a missing profile, makes all selection flags false.
 
-Selection accepts only a positive non-null int64 JSON ID and uses the authenticated user's ID. The service checks tournament existence, then UserRepository updates the existing profile. No profile is created implicitly. Missing profiles and tournaments have different public errors. A foreign-key violation maps deletion between the existence check and write to TournamentNotFound. Successful persistence precedes updating the shared CurrentUser pointer.
+Selection accepts only a positive non-null int64 JSON ID and uses the authenticated user's ID. The service reuses the active participant lookup for that user and the requested tournament before UserRepository updates the existing profile. A missing active row gives 403 TOURNAMENT_PARTICIPANT_NOT_FOUND for an existing tournament, or 404 TOURNAMENT_NOT_FOUND when the tournament is missing. A refused selection leaves the stored selection and request snapshot intact. No profile is created implicitly. A foreign-key violation maps deletion between the participant lookup and write to TournamentNotFound. Successful persistence precedes updating the shared CurrentUser pointer.
 
 Selection is not membership or payment and imposes no tournament-status restriction. The repository accepts nil to clear selection, but the HTTP API does not expose reset. Dates do not automatically change tournament status.
 
@@ -84,4 +84,4 @@ Stage schema verified on 2026-10-24 in disposable PostgreSQL 18.6: all thirteen 
 
 From `backend/`: `go test -race -mod=readonly -count=1 ./internal/handler -run 'TestGetAllTournaments|TestSelectTournament|TestGetUserInfo'`, with disposable `PREDITTO_AUTH_TEST_DSN` for database scenarios.
 
-[List tests](../../backend/internal/handler/tournament_test.go) cover combined status/participation filtering, omitted and invalid JSON filters, ignored query parameters, active versus not-paid/blocked membership, ordering, aggregation, nullable fields, selection and identity isolation. [Selection tests](../../backend/internal/handler/select_tournament_test.go) cover invalid IDs, missing profiles/tournaments, nil repository writes, repeated selection, forced write failure and snapshot consistency. Seed changes require the relevant [tournament](../../backend/seeds/test/tournaments_postgres_test.go) and [participant tests](../../backend/seeds/test/tournament_participants_postgres_test.go) with `PREDITTO_SEED_TEST_DSN`; see [Go limitations](../commands/topics/go.md).
+[List tests](../../backend/internal/handler/tournament_test.go) cover combined status/participation filtering, omitted and invalid JSON filters, ignored query parameters, active versus not-paid/blocked membership, ordering, aggregation, nullable fields, selection and identity isolation. [Selection tests](../../backend/internal/handler/select_tournament_test.go) cover invalid IDs, missing profiles/tournaments, nil repository writes, repeated selection, 403 for absent or inactive participation, failed participation lookup, forced write failure and preservation of the stored selection and snapshot on rejection. Seed changes require the relevant [tournament](../../backend/seeds/test/tournaments_postgres_test.go) and [participant tests](../../backend/seeds/test/tournament_participants_postgres_test.go) with `PREDITTO_SEED_TEST_DSN`; see [Go limitations](../commands/topics/go.md).
