@@ -86,7 +86,7 @@ func (h *TournamentHandler) SelectTournament(c *gin.Context) {
 // GetAllTournaments list tournaments.
 // @Summary List tournaments
 // @Tags Tournaments
-// @Description Empty body or {} applies no filters. Omitted/empty status or lowercase all disables status filtering; other values match exactly (unknown values return []). is_participate considers only active participation; null/omission disables that filter. Filters combine with AND. Query parameters and user selectors are ignored. Ordered by created_at DESC then id DESC. Empty results are []. Cache-Control: no-store.
+// @Description Empty body or {} applies no filters. Omitted/empty status or lowercase all disables status filtering; other values match exactly (unknown values return []). Each result includes is_participate for the authenticated user's active participation. The optional request filter uses that value; null/omission disables it. Filters combine with AND. Query parameters and user selectors are ignored. Ordered by created_at DESC then id DESC. Empty results are []. Cache-Control: no-store.
 // @Accept json
 // @Param request body tournamentsdto.GetAllTournamentsRequest false "JSON request body"
 // @Produce json

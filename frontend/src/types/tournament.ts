@@ -18,6 +18,7 @@ export interface TournamentDto {
   prize_second_place: number | null
   prize_third_place: number | null
   count_participant: number
+  is_participate: boolean
   is_selected_tournament: boolean
 }
 

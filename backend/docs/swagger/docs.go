@@ -814,7 +814,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Empty body or {} applies no filters. Omitted/empty status or lowercase all disables status filtering; other values match exactly (unknown values return []). is_participate considers only active participation; null/omission disables that filter. Filters combine with AND. Query parameters and user selectors are ignored. Ordered by created_at DESC then id DESC. Empty results are []. Cache-Control: no-store.",
+                "description": "Empty body or {} applies no filters. Omitted/empty status or lowercase all disables status filtering; other values match exactly (unknown values return []). Each result includes is_participate for the authenticated user's active participation. The optional request filter uses that value; null/omission disables it. Filters combine with AND. Query parameters and user selectors are ignored. Ordered by created_at DESC then id DESC. Empty results are []. Cache-Control: no-store.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1625,6 +1625,10 @@ const docTemplate = `{
                 "id": {
                     "type": "integer",
                     "format": "int64"
+                },
+                "is_participate": {
+                    "description": "Whether the authenticated user is an active participant in this tournament.",
+                    "type": "boolean"
                 },
                 "is_selected_tournament": {
                     "type": "boolean"

@@ -49,6 +49,7 @@ Each object contains exactly these fields:
 | `prize_second_place` | Percentage for place 2, or null |
 | `prize_third_place` | Percentage for place 3, or null |
 | `count_participant` | Number of distinct active user IDs, or 0 |
+| `is_participate` | Boolean indicating whether the authenticated user actively participates in this tournament. Always present. |
 | `is_selected_tournament` | Whether the ID matches the authenticated user's selected tournament |
 
 `RequireAuth` and `LoadUser` protect both routes using the shared middleware chain.

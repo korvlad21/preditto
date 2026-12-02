@@ -29,5 +29,6 @@ type Tournament struct {
 	PrizeSecondPlace     *float64   `json:"prize_second_place" extensions:"x-nullable"`
 	PrizeThirdPlace      *float64   `json:"prize_third_place" extensions:"x-nullable"`
 	CountParticipant     int64      `json:"count_participant" format:"int64"`
+	IsParticipate        bool       `json:"is_participate"`
 	IsSelectedTournament bool       `json:"is_selected_tournament"`
 }

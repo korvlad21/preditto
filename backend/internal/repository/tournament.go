@@ -33,33 +33,28 @@ func (r *TournamentRepository) GetAllTournaments(ctx context.Context, userID int
 	query := `
 		SELECT t.id, t.name, t.type_of_tournament, t.status, t.starts_at, t.ends_at,
 		       t.cost_amount, t.amount_currency, first.percentage, second.percentage,
-		       third.percentage, COALESCE(participants.count_participant, 0)
+		       third.percentage, COALESCE(participants.count_participant, 0),
+		       COALESCE(participants.is_participate, false)
 		FROM tournaments t
 		LEFT JOIN tournament_prize_rules first ON first.tournament_id = t.id AND first.place = 1
 		LEFT JOIN tournament_prize_rules second ON second.tournament_id = t.id AND second.place = 2
 		LEFT JOIN tournament_prize_rules third ON third.tournament_id = t.id AND third.place = 3
 		LEFT JOIN (
-			SELECT tournament_id, COUNT(DISTINCT user_id) AS count_participant
+			SELECT tournament_id, COUNT(DISTINCT user_id) AS count_participant,
+			       BOOL_OR(user_id = $2) AS is_participate
 			FROM tournament_participants
 			WHERE status = $1
 			GROUP BY tournament_id
 		) participants ON participants.tournament_id = t.id`
-	args := []any{model.TournamentParticipantStatusActive}
+	args := []any{model.TournamentParticipantStatusActive, userID}
 	var conditions []string
 	if status != "" {
 		args = append(args, status)
 		conditions = append(conditions, fmt.Sprintf("t.status = $%d", len(args)))
 	}
 	if isParticipate != nil {
-		args = append(args, userID)
-		condition := fmt.Sprintf(`EXISTS (
-			SELECT 1 FROM tournament_participants tp
-			WHERE tp.tournament_id = t.id AND tp.user_id = $%d AND tp.status = $1
-		)`, len(args))
-		if !*isParticipate {
-			condition = "NOT " + condition
-		}
-		conditions = append(conditions, condition)
+		args = append(args, *isParticipate)
+		conditions = append(conditions, fmt.Sprintf("COALESCE(participants.is_participate, false) = $%d", len(args)))
 	}
 	if len(conditions) > 0 {
 		query += " WHERE " + strings.Join(conditions, " AND ")
@@ -78,7 +73,7 @@ func (r *TournamentRepository) GetAllTournaments(ctx context.Context, userID int
 			&tournament.ID, &tournament.Name, &tournament.TypeOfTournament, &tournament.Status,
 			&tournament.StartsAt, &tournament.EndsAt, &tournament.CostAmount, &tournament.AmountCurrency,
 			&tournament.PrizeFirstPlace, &tournament.PrizeSecondPlace, &tournament.PrizeThirdPlace,
-			&tournament.CountParticipant,
+			&tournament.CountParticipant, &tournament.IsParticipate,
 		); err != nil {
 			return nil, fmt.Errorf("scan tournament: %w", err)
 		}

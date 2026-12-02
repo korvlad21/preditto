@@ -175,7 +175,7 @@ func TestGetAllTournamentsPostgres(t *testing.T) {
 			"id": float64(201 + i), "name": name, "type_of_tournament": nil, "status": nil,
 			"starts_at": nil, "ends_at": nil, "cost_amount": nil, "amount_currency": nil,
 			"prize_first_place": nil, "prize_second_place": nil, "prize_third_place": nil,
-			"count_participant": float64(0), "is_selected_tournament": false,
+			"count_participant": float64(0), "is_participate": i == 0, "is_selected_tournament": false,
 		})
 	}
 	for i, status := range []string{"active", "planned", "finished", "cancelled"} {
@@ -293,6 +293,7 @@ func TestGetAllTournamentsPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	all[2]["is_participate"] = true
 	check(t, otherPair.AccessToken, `{"user_id":81}`, all)
 	check(t, otherPair.AccessToken, `{"user_id":81,"is_participate":true}`, []map[string]any{all[0], all[2]})
 	check(t, otherPair.AccessToken, `{"is_participate":false}`, []map[string]any{all[1], all[3], all[4]})
@@ -300,6 +301,8 @@ func TestGetAllTournamentsPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	all[0]["is_participate"] = false
+	all[2]["is_participate"] = false
 	check(t, noParticipationPair.AccessToken, `{"is_participate":true}`, empty)
 	check(t, noParticipationPair.AccessToken, `{"is_participate":false}`, all)
 
