@@ -2,6 +2,7 @@ package test
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 
@@ -17,29 +18,36 @@ func TestLeaguePhaseMatchesPostgres(t *testing.T) {
 	if err := development.Run(ctx, db); err != nil {
 		t.Fatal(err)
 	}
+	fixture, err := os.ReadFile("../development/champions_league_2026_27_matches.json")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var rounds int
-	err := db.QueryRow(`
+	err = db.QueryRow(`
 		SELECT count(*) FROM (
 			SELECT s.code FROM matches m JOIN tournament_stages s ON s.id = m.stage_id
 			JOIN tournaments t ON t.id = s.tournament_id
+			JOIN teams h ON h.id = m.home_team_id JOIN teams a ON a.id = m.away_team_id
+			JOIN jsonb_to_recordset($1::jsonb) AS f(stage text, home text, away text, status text)
+				ON (f.stage, f.home, f.away) = (s.code, h.slug, a.slug)
 			WHERE t.slug = 'uefa-champions-league-2026-2027' AND s.sequence_no BETWEEN 1 AND 8
 			GROUP BY s.code, s.sequence_no HAVING count(*) = 18 AND bool_and(
-				m.prediction_lock_at = m.scheduled_start_at - interval '1 hour' AND
-				CASE WHEN s.sequence_no <= 5 THEN m.status = 'finished'
-					AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL
+				m.prediction_lock_at = m.scheduled_start_at - interval '1 hour' AND m.status = f.status AND
+				CASE m.status WHEN 'finished' THEN m.home_score IS NOT NULL AND m.away_score IS NOT NULL
 					AND m.actual_start_at IS NOT NULL AND m.finished_at IS NOT NULL
 					AND m.finished_at > m.actual_start_at
-				ELSE m.status = 'scheduled' AND m.home_score IS NULL AND m.away_score IS NULL
-					AND m.actual_start_at IS NULL AND m.finished_at IS NULL END)
+				WHEN 'scheduled' THEN m.home_score IS NULL AND m.away_score IS NULL
+					AND m.actual_start_at IS NULL AND m.finished_at IS NULL ELSE true END)
 		) valid_rounds
-	`).Scan(&rounds)
+	`, string(fixture)).Scan(&rounds)
 	if err != nil || rounds != 8 {
 		t.Fatalf("valid matchdays = %d, want 8: %v", rounds, err)
 	}
 	var appearances int
 	err = db.QueryRow(`SELECT count(*) FROM (
-		SELECT stage_id, club FROM matches
+		SELECT stage_id, club FROM matches m JOIN tournament_stages s ON s.id = m.stage_id
 		CROSS JOIN LATERAL (VALUES (home_team_id), (away_team_id)) sides(club)
+		WHERE s.sequence_no BETWEEN 1 AND 8
 		GROUP BY stage_id, club HAVING count(*) = 1
 	) once_per_round`).Scan(&appearances)
 	if err != nil || appearances != 8*36 {

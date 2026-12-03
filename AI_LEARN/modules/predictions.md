@@ -26,7 +26,13 @@ All timestamps use TIMESTAMP(6) without time zone. created_at and updated_at are
 
 The [save endpoint](../../backend/docs/predictions.md#save-a-prediction) checks the active participant's user and tournament, the match's stage and tournament, and the UTC submission window in one SQL statement. A row lock on the participant serializes submissions even for a new prediction. Shared locks keep the match and stage stable while allowing other participants to save. The UPSERT checks the wall-clock deadline again after locking a conflicting prediction and updates its scores only while `calculated_at IS NULL`. Its `RETURNING` result determines success. A later reassignment of a match, stage or participant can change the tournament relationship after this statement commits.
 
+## Development seed
+
+The [development runner](../../backend/seeds/development/seed.go) runs the [prediction seed](../../backend/seeds/development/predictions.go) after matches in the shared transaction. It resolves active participants by tournament and username, and matches by tournament, stage code and team slugs. A batch upsert restores fixture scores and derives result fields from the persisted match. The [seed guide](../../backend/seeds/README.md#league-phase-predictions) describes coverage, points and how to extend the JSON for another matchday.
+
 ## Verification
+
+The [prediction seed integration test](../../backend/seeds/test/predictions_postgres_test.go) checks the participant/match pairs, their scores and calculation fields, repeat-run identity and recalculation when a pending match finishes.
 
 Use disposable PostgreSQL for migration up/down/reapply, valid and invalid values, FK/unique/check constraints, NULL defaults and parent-row preservation. Run the [save HTTP integration tests](../../backend/internal/handler/save_prediction_test.go) against disposable PostgreSQL for validation, access, timing, UPSERT and concurrent scoring/submission. See the [database command workflow](../commands/topics/docker.md).
 

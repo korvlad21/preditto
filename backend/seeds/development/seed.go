@@ -29,6 +29,7 @@ func Run(ctx context.Context, db *sql.DB) error {
 		{"tournament_prize_rules", seedTournamentPrizeRules},
 		{"tournament_stages", seedTournamentStages},
 		{"matches", seedMatches},
+		{"predictions", seedPredictions},
 	} {
 		if err := step.run(ctx, tx); err != nil {
 			return fmt.Errorf("seed %s: %w", step.name, err)
