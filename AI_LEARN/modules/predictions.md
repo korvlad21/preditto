@@ -4,7 +4,7 @@ Prediction saving added on 2026-11-24. Stage and match read APIs reviewed agains
 
 ## Purpose and scope
 
-Owns prediction stage lookups, the stage match list with the current participant's predictions, single-match prediction submission, predicted scores and stored calculation results. See the [API contract](../../backend/docs/predictions.md) and [prediction schema](../../backend/migrations/000015_create_predictions.up.sql).
+Owns prediction stage lookups, the stage match list with the current participant's predictions, single-match and batch prediction submission, predicted scores and stored calculation results. See the [API contract](../../backend/docs/predictions.md) and [prediction schema](../../backend/migrations/000015_create_predictions.up.sql).
 
 All [prediction routes](../../backend/internal/router/prediction.go) require authentication, a loaded user and active participation in the selected tournament. The [handler](../../backend/internal/handler/prediction.go) passes the selected tournament ID and active participant ID through the [prediction service](../../backend/internal/service/prediction.go). Missing selection or active participation returns 404.
 
@@ -25,6 +25,8 @@ All timestamps use TIMESTAMP(6) without time zone. created_at and updated_at are
 [Tournaments](tournaments.md) owns participants and stages; [matches](matches.md) owns match references. A participant has tournament_participants.tournament_id; a match reaches its tournament through matches.stage_id -> tournament_stages.tournament_id. The two independent FKs in predictions verify existence, not equality of those tournament IDs. Cross-tournament predictions are therefore possible through direct SQL.
 
 The [save endpoint](../../backend/docs/predictions.md#save-a-prediction) checks the active participant's user and tournament, the match's stage and tournament, and the UTC submission window in one SQL statement. A row lock on the participant serializes submissions even for a new prediction. Shared locks keep the match and stage stable while allowing other participants to save. The UPSERT checks the wall-clock deadline again after locking a conflicting prediction and updates its scores only while `calculated_at IS NULL`. Its `RETURNING` result determines success. A later reassignment of a match, stage or participant can change the tournament relationship after this statement commits.
+
+The [batch endpoint](../../backend/docs/predictions.md#save-multiple-predictions) validates the whole request before processing. The service then calls the single-save repository method independently for each match, retaining successful writes and collecting failures.
 
 ## Development seed
 

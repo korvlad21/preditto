@@ -10,3 +10,8 @@ type SavePredictionRequest struct {
 	HomeScore *int16 `json:"home_score" binding:"required,gte=0" minimum:"0" maximum:"32767" example:"2"`
 	AwayScore *int16 `json:"away_score" binding:"required,gte=0" minimum:"0" maximum:"32767" example:"0"`
 }
+
+type SavePredictionsRequest struct {
+	// Nonempty object keyed by the decimal match_id of each prediction.
+	Predictions map[string]SavePredictionRequest `json:"predictions" binding:"required,min=1,dive"`
+}

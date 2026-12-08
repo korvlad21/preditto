@@ -71,6 +71,33 @@ func TestSavePredictionPostgres(t *testing.T) {
 			t.Fatalf("save: %d %s", w.Code, w.Body.String())
 		}
 	}
+	t.Run("batch saves independently", func(t *testing.T) {
+		batch := func(entries string) *httptest.ResponseRecorder {
+			return request("save_predictions", `{"predictions":`+entries+`}`)
+		}
+		for _, entries := range []string{`null`, `{}`, `[]`, `{"31":null}`,
+			`{"31":{"match_id":31,"away_score":0}}`,
+			`{"31":{"match_id":31,"home_score":0,"away_score":-1}}`,
+			`{"31":` + draw + `,"33":` + draw + `}`} {
+			assertError(t, batch(entries), 400, "INVALID_REQUEST")
+		}
+		assertCount("", 0)
+		execSQL(t, db, `INSERT INTO matches (id, stage_id, home_team_id, away_team_id, scheduled_start_at, prediction_lock_at)
+			VALUES (33, 21, 6, 5, now(), '2100-01-01')`)
+		const both = `{"31":` + draw + `,"33":{"match_id":33,"home_score":0,"away_score":2}}`
+		assertSaved(t, batch(both))
+		assertCount("WHERE participant_id=11", 2)
+		execSQL(t, db, "UPDATE predictions SET calculated_at=now() WHERE match_id=33")
+		w := batch(`{"31":{"match_id":31,"home_score":3,"away_score":1},
+			"32":{"match_id":32,"home_score":1,"away_score":0},
+			"33":{"match_id":33,"home_score":1,"away_score":0}}`)
+		if w.Code != 422 || w.Body.String() != `{"success":false,"error":"PREDICTIONS_BATCH_REJECTED","details":[{"match_id":32,"error":"MATCH_NOT_FOUND"},{"match_id":33,"error":"PREDICTION_ALREADY_CALCULATED"}]}` {
+			t.Fatalf("mixed batch: %d %s", w.Code, w.Body.String())
+		}
+		assertCount("WHERE match_id=31 AND home_score=3 AND away_score=1", 1)
+		assertCount("WHERE match_id=33 AND home_score=0 AND away_score=2", 1)
+		execSQL(t, db, "DELETE FROM predictions")
+	})
 	assertSaved(t, save(draw))
 	assertCount("WHERE participant_id=11 AND match_id=31 AND home_score=0 AND away_score=0 AND result_type IS NULL AND awarded_points IS NULL AND calculated_at IS NULL", 1)
 	execSQL(t, db, "UPDATE predictions SET updated_at='2000-01-01', result_type='missed', awarded_points=0")

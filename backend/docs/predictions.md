@@ -89,3 +89,19 @@ HTTP 200 returns `{"success":true}` after creating or updating the prediction. R
 | 409 | PREDICTION_LOCKED | Match is live or finished, or its deadline has arrived |
 | 409 | PREDICTION_ALREADY_CALCULATED | The prediction has a calculation timestamp |
 | 500 | INTERNAL_ERROR | Internal lookup or save failure |
+
+## Save multiple predictions
+
+`POST /api/predictions/save_predictions` uses the same Bearer authentication, selected tournament and active participant as the single save.
+
+```json
+{"predictions":{"17":{"match_id":17,"home_score":2,"away_score":0},"18":{"match_id":18,"home_score":1,"away_score":1}}}
+```
+
+Send a nonempty object keyed by the decimal representation of each nested match ID. Each entry uses the single-save field requirements and score ranges. Invalid input returns 400 `INVALID_REQUEST` before any writes. Access and middleware errors use the standard error envelope.
+
+Each match is saved independently under the single-save eligibility rules. If every save succeeds the response is HTTP 200 with `{"success":true}`. Otherwise HTTP 422 lists only the failed matches using the single-save error codes. All successful writes persist. For example:
+
+```json
+{"success":false,"error":"PREDICTIONS_BATCH_REJECTED","details":[{"match_id":17,"error":"MATCH_NOT_FOUND"},{"match_id":18,"error":"PREDICTION_ALREADY_CALCULATED"}]}
+```

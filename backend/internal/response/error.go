@@ -23,6 +23,7 @@ const (
 	TournamentParticipantNotFound = "TOURNAMENT_PARTICIPANT_NOT_FOUND"
 	TournamentStageNotFound       = "TOURNAMENT_STAGE_NOT_FOUND"
 	MatchNotFound                 = "MATCH_NOT_FOUND"
+	PredictionsBatchRejected      = "PREDICTIONS_BATCH_REJECTED"
 	PredictionsNotOpen            = "PREDICTIONS_NOT_OPEN"
 	PredictionLocked              = "PREDICTION_LOCKED"
 	PredictionAlreadyCalculated   = "PREDICTION_ALREADY_CALCULATED"

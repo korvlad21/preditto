@@ -593,6 +593,75 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/predictions/save_predictions": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Send a nonempty predictions object keyed by decimal match ID. Each key must match the nested match_id. All entries are validated before saving. Each valid submission follows the single-match eligibility rules. On a save failure, processing continues and successful changes persist.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Predictions"
+                ],
+                "summary": "Save predictions for multiple matches",
+                "parameters": [
+                    {
+                        "description": "Predictions keyed by match ID, with both scores required (zero is valid)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/predictions.SavePredictionsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "All predictions saved",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.EmptySuccess"
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHORIZED",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED or TOURNAMENT_PARTICIPANT_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "422": {
+                        "description": "Only failed saves appear in details: MATCH_NOT_FOUND, TOURNAMENT_PARTICIPANT_NOT_FOUND, PREDICTIONS_NOT_OPEN, PREDICTION_LOCKED, PREDICTION_ALREADY_CALCULATED or INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/predictions.BatchSaveError"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR before processing the batch",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/api/teams/get_all_countries": {
             "post": {
                 "description": "No body or parameters required; filters are ignored. Ordered by name; empty results are [].",
@@ -1803,6 +1872,35 @@ const docTemplate = `{
                 }
             }
         },
+        "predictions.BatchSaveError": {
+            "type": "object",
+            "required": [
+                "details",
+                "error",
+                "success"
+            ],
+            "properties": {
+                "details": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/predictions.MatchSaveError"
+                    }
+                },
+                "error": {
+                    "type": "string",
+                    "enum": [
+                        "PREDICTIONS_BATCH_REJECTED"
+                    ]
+                },
+                "success": {
+                    "type": "boolean",
+                    "enum": [
+                        false
+                    ],
+                    "example": false
+                }
+            }
+        },
         "predictions.GetStageRequest": {
             "type": "object",
             "required": [
@@ -1815,6 +1913,24 @@ const docTemplate = `{
                     "format": "int64",
                     "minimum": 1,
                     "example": 1
+                }
+            }
+        },
+        "predictions.MatchSaveError": {
+            "type": "object",
+            "required": [
+                "error",
+                "match_id"
+            ],
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "MATCH_NOT_FOUND"
+                },
+                "match_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "example": 17
                 }
             }
         },
@@ -1843,6 +1959,21 @@ const docTemplate = `{
                     "format": "int64",
                     "minimum": 1,
                     "example": 1
+                }
+            }
+        },
+        "predictions.SavePredictionsRequest": {
+            "type": "object",
+            "required": [
+                "predictions"
+            ],
+            "properties": {
+                "predictions": {
+                    "description": "Nonempty object keyed by the decimal match_id of each prediction.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/predictions.SavePredictionRequest"
+                    }
                 }
             }
         },
