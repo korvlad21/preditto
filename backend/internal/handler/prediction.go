@@ -3,6 +3,8 @@ package handler
 import (
 	"errors"
 	"net/http"
+	"sort"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
@@ -154,21 +156,75 @@ func (h *PredictionHandler) SavePrediction(c *gin.Context) {
 		return
 	}
 	err := h.service.SavePrediction(c.Request.Context(), *user.SelectedTournamentID, participant.ID, user.ID, req.MatchID, *req.HomeScore, *req.AwayScore)
+	if err != nil {
+		status, code := predictionSaveError(c, err)
+		response.AbortError(c, status, code)
+		return
+	}
+	response.Success(c, http.StatusOK, nil)
+}
+
+func predictionSaveError(c *gin.Context, err error) (int, string) {
 	switch {
-	case err == nil:
-		response.Success(c, http.StatusOK, nil)
 	case errors.Is(err, repository.ErrParticipantNotFound):
-		response.AbortError(c, http.StatusNotFound, response.TournamentParticipantNotFound)
+		return http.StatusNotFound, response.TournamentParticipantNotFound
 	case errors.Is(err, repository.ErrNotFound):
-		response.AbortError(c, http.StatusNotFound, response.MatchNotFound)
+		return http.StatusNotFound, response.MatchNotFound
 	case errors.Is(err, repository.ErrPredictionsNotOpen):
-		response.AbortError(c, http.StatusConflict, response.PredictionsNotOpen)
+		return http.StatusConflict, response.PredictionsNotOpen
 	case errors.Is(err, repository.ErrPredictionLocked):
-		response.AbortError(c, http.StatusConflict, response.PredictionLocked)
+		return http.StatusConflict, response.PredictionLocked
 	case errors.Is(err, repository.ErrPredictionCalculated):
-		response.AbortError(c, http.StatusConflict, response.PredictionAlreadyCalculated)
+		return http.StatusConflict, response.PredictionAlreadyCalculated
 	default:
 		_ = c.Error(err)
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+		return http.StatusInternalServerError, response.InternalError
 	}
+}
+
+// SavePredictions saves each match independently for the active participant.
+// @Summary Save predictions for multiple matches
+// @Tags Predictions
+// @Description Send a nonempty predictions object keyed by decimal match ID. Each key must match the nested match_id. All entries are validated before saving. Each valid submission follows the single-match eligibility rules. On a save failure, processing continues and successful changes persist.
+// @Accept json
+// @Produce json
+// @Param request body predictionsdto.SavePredictionsRequest true "Predictions keyed by match ID, with both scores required (zero is valid)"
+// @Success 200 {object} apidocs.EmptySuccess "All predictions saved"
+// @Failure 400 {object} apidocs.Error "INVALID_REQUEST"
+// @Failure 401 {object} apidocs.Error "UNAUTHORIZED"
+// @Failure 404 {object} apidocs.Error "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED or TOURNAMENT_PARTICIPANT_NOT_FOUND"
+// @Failure 422 {object} predictionsdto.BatchSaveError "Only failed saves appear in details: MATCH_NOT_FOUND, TOURNAMENT_PARTICIPANT_NOT_FOUND, PREDICTIONS_NOT_OPEN, PREDICTION_LOCKED, PREDICTION_ALREADY_CALCULATED or INTERNAL_ERROR"
+// @Failure 500 {object} apidocs.Error "INTERNAL_ERROR before processing the batch"
+// @Security BearerAuth
+// @Router /api/predictions/save_predictions [post]
+func (h *PredictionHandler) SavePredictions(c *gin.Context) {
+	user, hasUser := middleware.CurrentUser(c)
+	participant, hasParticipant := middleware.CurrentParticipant(c)
+	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
+		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+		return
+	}
+	var req predictionsdto.SavePredictionsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.AbortError(c, http.StatusBadRequest, response.InvalidRequest)
+		return
+	}
+	for key, p := range req.Predictions {
+		if key != strconv.FormatInt(p.MatchID, 10) {
+			response.AbortError(c, http.StatusBadRequest, response.InvalidRequest)
+			return
+		}
+	}
+	failures := h.service.SavePredictions(c.Request.Context(), *user.SelectedTournamentID, participant.ID, user.ID, req.Predictions)
+	if len(failures) == 0 {
+		response.Success(c, http.StatusOK, nil)
+		return
+	}
+	details := make([]predictionsdto.MatchSaveError, 0, len(failures))
+	for id, err := range failures {
+		_, code := predictionSaveError(c, err)
+		details = append(details, predictionsdto.MatchSaveError{MatchID: id, Error: code})
+	}
+	sort.Slice(details, func(i, j int) bool { return details[i].MatchID < details[j].MatchID })
+	c.AbortWithStatusJSON(http.StatusUnprocessableEntity, predictionsdto.BatchSaveError{Error: response.PredictionsBatchRejected, Details: details})
 }

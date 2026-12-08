@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 
+	predictionsdto "preditto/internal/dto/predictions"
 	"preditto/internal/model"
 	"preditto/internal/repository"
 )
@@ -30,4 +31,14 @@ func (s *PredictionService) GetUserPredictions(ctx context.Context, tournamentID
 
 func (s *PredictionService) SavePrediction(ctx context.Context, tournamentID, participantID, userID, matchID int64, homeScore, awayScore int16) error {
 	return s.predictions.SavePrediction(ctx, tournamentID, participantID, userID, matchID, homeScore, awayScore)
+}
+
+func (s *PredictionService) SavePredictions(ctx context.Context, tournamentID, participantID, userID int64, predictions map[string]predictionsdto.SavePredictionRequest) map[int64]error {
+	failures := make(map[int64]error)
+	for _, p := range predictions {
+		if err := s.predictions.SavePrediction(ctx, tournamentID, participantID, userID, p.MatchID, *p.HomeScore, *p.AwayScore); err != nil {
+			failures[p.MatchID] = err
+		}
+	}
+	return failures
 }
