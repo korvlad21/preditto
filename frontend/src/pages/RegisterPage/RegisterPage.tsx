@@ -2,13 +2,13 @@ import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } fr
 import { Link } from 'react-router'
 import { register } from '../../api/auth.ts'
 import { ApiError } from '../../api/client.ts'
+import AuthField from '../../components/AuthField/AuthField.tsx'
+import { emailError, passwordErrors } from '../../auth/validation.ts'
 import AvatarUpload from '../../components/AvatarUpload/AvatarUpload.tsx'
 import BrandLogo from '../../components/BrandLogo/BrandLogo.tsx'
 import FavoriteTeamButton from '../../components/FavoriteTeamButton/FavoriteTeamButton.tsx'
 import {
   ArrowRightIcon,
-  EyeIcon,
-  EyeOffIcon,
   LockIcon,
   MailIcon,
   UserIcon,
@@ -39,7 +39,6 @@ const initialValues: FormValues = import.meta.env.DEV
 
 // Limits mirror backend RegisterRequest (dto/auth/request.go).
 const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]{3,50}$/
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {}
@@ -62,29 +61,9 @@ function validate(values: FormValues): FieldErrors {
     errors.firstName = 'Не более 100 символов'
   }
 
-  const email = values.email.trim()
-  if (email === '') {
-    errors.email = 'Введите email'
-  } else if (!EMAIL_PATTERN.test(email) || email.length > 255) {
-    errors.email = 'Введите корректный email'
-  }
-
-  if (values.password === '') {
-    errors.password = 'Введите пароль'
-  } else if (values.password.length < 8) {
-    errors.password = 'Минимум 8 символов'
-  } else if (new TextEncoder().encode(values.password).length > 72) {
-    // The backend (bcrypt) limit is 72 UTF-8 bytes, not characters.
-    errors.password = 'Не более 72 символов'
-  }
-
-  if (values.confirmPassword === '') {
-    errors.confirmPassword = 'Повторите пароль'
-  } else if (values.confirmPassword !== values.password) {
-    errors.confirmPassword = 'Пароли не совпадают'
-  }
-
-  return errors
+  const invalidEmail = emailError(values.email)
+  if (invalidEmail) errors.email = invalidEmail
+  return { ...errors, ...passwordErrors(values.password, values.confirmPassword) }
 }
 
 type FieldConfig = {
@@ -110,7 +89,6 @@ function RegisterPage() {
   const [serverError, setServerError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [visiblePasswords, setVisiblePasswords] = useState({ password: false, confirmPassword: false })
   const [avatar, setAvatar] = useState<File | null>(null)
   const [team, setTeam] = useState<Team | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
@@ -197,56 +175,10 @@ function RegisterPage() {
           {FIELD_ORDER.map((name) => {
             const config = FIELDS[name]
             const isPassword = name === 'password' || name === 'confirmPassword'
-            const isVisible = isPassword && visiblePasswords[name]
-            const errorId = `${name}-error`
-            const type = isPassword ? (isVisible ? 'text' : 'password') : (config.type ?? 'text')
-
             return (
-              <div className="auth-field" key={name}>
-                <label htmlFor={name} className="visually-hidden">
-                  {config.label}
-                </label>
-                <div className="auth-field__control">
-                  <span className="auth-field__icon" aria-hidden="true">
-                    {config.icon}
-                  </span>
-                  <input
-                    ref={(element) => {
-                      inputRefs.current[name] = element
-                    }}
-                    id={name}
-                    name={name}
-                    type={type}
-                    autoComplete={config.autoComplete}
-                    required
-                    maxLength={config.maxLength}
-                    placeholder={config.label}
-                    value={values[name]}
-                    aria-invalid={errors[name] ? true : undefined}
-                    aria-describedby={errors[name] ? errorId : undefined}
-                    onChange={handleChange}
-                  />
-                  {isPassword && (
-                    <button
-                      type="button"
-                      className="auth-field__toggle"
-                      aria-label={isVisible ? 'Скрыть пароль' : 'Показать пароль'}
-                      aria-pressed={isVisible}
-                      aria-controls={name}
-                      onClick={() =>
-                        setVisiblePasswords((prev) => ({ ...prev, [name]: !prev[name] }))
-                      }
-                    >
-                      {isVisible ? <EyeIcon /> : <EyeOffIcon />}
-                    </button>
-                  )}
-                </div>
-                {errors[name] && (
-                  <p className="form-error" id={errorId}>
-                    {errors[name]}
-                  </p>
-                )}
-              </div>
+              <AuthField key={name} {...config} name={name} type={isPassword ? 'password' : config.type}
+                ref={(element) => { inputRefs.current[name] = element }}
+                value={values[name]} error={errors[name]} onChange={handleChange} />
             )
           })}
 

@@ -39,7 +39,7 @@ The snapshot is not itself a tournament-membership or role authorization check. 
 
 UserRepository.CreateUser performs both account and profile inserts and must run inside the auth transaction callback. UpdateUser owns an independent account/profile transaction. FindUserByLogin is used before credential verification; LockUser obtains a shared account-row lock for session issuance. GetUserInfo never reads the password hash.
 
-UpdateUser uses three SQL statements: the email UPDATE locks the account and checks existence, a profile UPSERT preserves omitted fields and tournament selection, and GetUserInfo reads the result. A nonempty client-supplied avatar URL without an upload requires a fourth statement to lock/read the profile for comparison. Counts exclude transaction commands and middleware loading. Email conflicts are checked before avatar URL validation.
+UpdateUser deletes password reset records bound to a different email inside the same transaction. Together with that deletion, it normally uses four SQL statements: the email UPDATE locks the account and checks existence, a profile UPSERT preserves omitted fields and tournament selection, and GetUserInfo reads the result. A nonempty client-supplied avatar URL without an upload requires a fifth statement to lock/read the profile for comparison. Counts exclude transaction commands and middleware loading. Email conflicts are checked before avatar URL validation.
 
 UpdateSelectedTournament changes only an existing profile. A nil ID clears selection at repository level; zero affected rows return ErrNotFound. Uniqueness and named FK errors are mapped in userWriteError, including ErrTournamentNotFound for selection races. The HTTP selection endpoint does not expose nil/reset behavior.
 

@@ -5,7 +5,7 @@ All responses follow the [shared API contract and client migration guide](respon
 The existing Gin entry point wires `handler.AuthHandler` to `service.AuthService`,
 `repository.AuthRepository`, `repository.UserRepository`, and the existing
 `database/sql` PostgreSQL pool.
-`router.RegisterAuthRoutes` owns all four auth route declarations and their
+`router.RegisterAuthRoutes` owns all auth route declarations and their
 shared request limit and cache headers. The handler owns HTTP binding and responses.
 `UserRepository` in `repository/user.go` owns user/profile writes and user lookups;
 its `AssignRole` method lives in `repository/user_roles.go`.
@@ -75,6 +75,9 @@ migrations and development seeds before API startup. JWT secrets have no default
 | POST | `/api/auth/login` | 200, user and token pair |
 | POST | `/api/auth/refresh` | 200, token pair |
 | POST | `/api/auth/logout` | 200, `{"success":true}` |
+| POST | `/api/auth/password-reset/request` | 202, accepted |
+| POST | `/api/auth/password-reset/verify` | 200, single-use reset credential |
+| POST | `/api/auth/password-reset/confirm` | 200, password changed |
 
 Send `Content-Type: application/json`. Auth responses use `Cache-Control: no-store`.
 Request bodies are limited to 16 KiB. DTO validation and malformed JSON return 400.
@@ -88,6 +91,24 @@ Request bodies are limited to 16 KiB. DTO validation and malformed JSON return 4
 - Favorite team: optional or null; when supplied, a positive existing team ID.
 - Username and email uniqueness follow the existing case-sensitive PostgreSQL
   constraints. Inputs are not silently lowercased or normalized.
+
+## Password recovery
+
+All three operations are public JSON POST requests under `/api/auth/password-reset`.
+
+| Operation | JSON body | Result |
+| --- | --- | --- |
+| `request` | `{"email":"user@example.com"}` | HTTP 202 with `{"success":true}` |
+| `verify` | `{"email":"user@example.com","code":"012345"}` | HTTP 200 with `{"success":true,"data":{"reset_token_hash":"<one-time token>"}}` |
+| `confirm` | `{"reset_token_hash":"<one-time token>","password":"new password","password_confirmation":"new password"}` | HTTP 200 with `{"success":true}` |
+
+The request handler accepts a syntactically valid email up to 255 characters. Account lookup and mail delivery run after acceptance in a bounded background task. Unknown, blocked and recently requested addresses receive the same public response. Delivery requires working SMTP. A failed delivery can be retried after the cooldown. A process restart can interrupt an accepted delivery.
+
+For an active account the service sends a random six-digit code to its current, case-sensitive email. The code expires after ten minutes. Reissuing after 60 seconds replaces the previous code and any reset token. Each issuance permits five unsuccessful verification attempts. Missing, incorrect, expired, exhausted and previously exchanged codes share HTTP 400 `INVALID_RESET_CODE`. An email change invalidates outstanding recovery credentials.
+
+The wire field `reset_token_hash` carries an opaque 64-character hexadecimal bearer credential. The database stores its SHA-256 digest. Verification exchanges the code once and starts a separate ten-minute token lifetime. Confirmation enforces registration's password rules, consumes the token, updates the bcrypt hash and revokes every refresh session in one transaction. Unknown, expired and used tokens return HTTP 400 `INVALID_RESET_TOKEN`. Access JWTs expire on their original schedule.
+
+The routes share a per-process fixed-window budget of 30 calls per minute per TCP peer. Proxied clients share their proxy's budget. Exhausted budgets or saturated request workers return HTTP 429 `TOO_MANY_REQUESTS` with `Retry-After`. The per-account cooldown and attempt count are enforced in PostgreSQL across instances. Invalid payloads return HTTP 400 `INVALID_REQUEST`.
 
 ## Remember Me
 
@@ -311,11 +332,12 @@ in responses. PasswordHash also has a defensive `json:"-"` model tag.
 
 | Status | Code |
 | --- | --- |
-| 400 | `INVALID_REQUEST`, `FAVORITE_TEAM_NOT_FOUND` |
+| 400 | `INVALID_REQUEST`, `FAVORITE_TEAM_NOT_FOUND`, `INVALID_RESET_CODE`, `INVALID_RESET_TOKEN` |
 | 401 | `INVALID_CREDENTIALS`, `INVALID_TOKEN`, `UNAUTHORIZED` |
 | 403 | `USER_BLOCKED`, `FORBIDDEN` |
 | 404 | `USER_NOT_FOUND` |
 | 409 | `USERNAME_ALREADY_EXISTS`, `EMAIL_ALREADY_EXISTS` |
+| 429 | `TOO_MANY_REQUESTS` |
 | 500 | `INTERNAL_ERROR` |
 
 ## Verification

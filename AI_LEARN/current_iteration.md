@@ -1,8 +1,16 @@
 # Current iteration
 
-2026-11-24
+2026-12-11
 
-## Single-match predictions
+## Email password recovery
+
+The [auth contract](../backend/docs/auth.md#password-recovery) documents the three public routes. The frontend completes all steps at `/forgot-password`. Recovery uses the revised migration 17 and the existing SMTP configuration.
+
+[Recovery integration tests](../backend/internal/handler/password_reset_postgres_test.go) passed against disposable PostgreSQL with the race detector, including concurrent requests, expiration, replay, email changes and transaction rollback. A browser run exercised the complete flow with a local TLS SMTP server and a disposable account, including clipboard input and login with the changed password.
+
+## Previous iteration · 2026-11-24
+
+### Single-match predictions
 
 The [save endpoint](../backend/docs/predictions.md#save-a-prediction) creates and updates predictions using the authenticated selection and active participant. The [predictions module](modules/predictions.md) covers the write window, locking and ownership of calculation fields.
 

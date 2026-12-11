@@ -109,6 +109,9 @@ function LoginPage() {
           Войдите в свой аккаунт, чтобы продолжить пользоваться платформой
         </p>
 
+        {location.state?.passwordReset === true && (
+          <div className="auth-alert auth-alert--success" role="status">Пароль успешно изменён</div>
+        )}
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-field">
             <label htmlFor="login" className="visually-hidden">

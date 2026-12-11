@@ -7,7 +7,7 @@ unit tests and vet passed. No real Mail.ru delivery was attempted.
 
 Owns SMTP transport and MIME composition for individual messages. Read this for
 mail configuration, TLS/authentication, SMTP errors or test sends. There is no
-dedicated email HTTP API or database persistence. Successful login sends a notification from the auth handler. Account
+dedicated email HTTP API or database persistence. Successful login sends a notification from the auth handler. Password recovery uses the same sender after the code transaction commits in a bounded background task. Account
 registration and credentials remain owned by [auth](auth.md).
 
 The [setup guide](../../README.md#smtp-email) contains environment settings and

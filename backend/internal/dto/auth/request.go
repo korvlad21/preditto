@@ -8,6 +8,8 @@ import (
 	"github.com/gin-gonic/gin/binding"
 )
 
+const maxPasswordBytes = 72
+
 var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_.-]{3,50}$`)
 
 type RegisterRequest struct {
@@ -31,7 +33,7 @@ func (r RegisterRequest) Validate() error {
 	if err := binding.Validator.ValidateStruct(r); err != nil {
 		return err
 	}
-	if !usernamePattern.MatchString(r.Username) || strings.TrimSpace(r.FirstName) == "" || strings.TrimSpace(r.LastName) == "" || len(r.Password) > 72 {
+	if !usernamePattern.MatchString(r.Username) || strings.TrimSpace(r.FirstName) == "" || strings.TrimSpace(r.LastName) == "" || len(r.Password) > maxPasswordBytes {
 		return errors.New("invalid registration fields")
 	}
 	return nil

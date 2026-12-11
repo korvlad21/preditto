@@ -156,6 +156,168 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/auth/password-reset/confirm": {
+            "post": {
+                "description": "Public. The reset_token_hash field carries the opaque token from verify. Consumes recovery credentials and revokes all refresh sessions atomically.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Set a new password",
+                "parameters": [
+                    {
+                        "description": "Reset credential and matching passwords",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.ConfirmPasswordResetRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.EmptySuccess"
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST or INVALID_RESET_TOKEN",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "429": {
+                        "description": "TOO_MANY_REQUESTS",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/password-reset/request": {
+            "post": {
+                "description": "Public. Uniform asynchronous acceptance for unknown, blocked and throttled emails. Six digits, valid for ten minutes. Resend after 60 seconds.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Request a password reset code",
+                "parameters": [
+                    {
+                        "description": "Account email",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.PasswordResetRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.EmptySuccess"
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "429": {
+                        "description": "TOO_MANY_REQUESTS",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/password-reset/verify": {
+            "post": {
+                "description": "Public. Five attempts per code. Success consumes the code and returns an opaque token valid for ten minutes.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Verify a password reset code",
+                "parameters": [
+                    {
+                        "description": "Email and six ASCII digits",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.VerifyResetCodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/apidocs.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/auth.ResetTokenResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST or INVALID_RESET_CODE",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "429": {
+                        "description": "TOO_MANY_REQUESTS",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/api/auth/refresh": {
             "post": {
                 "description": "Body limit: 16 KiB. Responses have Cache-Control: no-store and Pragma: no-cache. Single-use rotation. Replace both tokens after success. The signed session mode is preserved; body fields cannot override it.",
@@ -1387,6 +1549,31 @@ const docTemplate = `{
                 }
             }
         },
+        "auth.ConfirmPasswordResetRequest": {
+            "type": "object",
+            "required": [
+                "password",
+                "password_confirmation",
+                "reset_token_hash"
+            ],
+            "properties": {
+                "password": {
+                    "description": "At least 8 characters and at most 72 UTF-8 bytes.",
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 8
+                },
+                "password_confirmation": {
+                    "type": "string",
+                    "format": "password"
+                },
+                "reset_token_hash": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "minLength": 64
+                }
+            }
+        },
         "auth.LoginRequest": {
             "type": "object",
             "required": [
@@ -1411,6 +1598,19 @@ const docTemplate = `{
                     "type": "boolean",
                     "x-nullable": true,
                     "example": false
+                }
+            }
+        },
+        "auth.PasswordResetRequest": {
+            "type": "object",
+            "required": [
+                "email"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 255
                 }
             }
         },
@@ -1488,6 +1688,15 @@ const docTemplate = `{
                 }
             }
         },
+        "auth.ResetTokenResponse": {
+            "type": "object",
+            "properties": {
+                "reset_token_hash": {
+                    "description": "Opaque, single-use credential. Only its SHA-256 digest is stored server-side.",
+                    "type": "string"
+                }
+            }
+        },
         "auth.TokenResponse": {
             "type": "object",
             "properties": {
@@ -1508,6 +1717,26 @@ const docTemplate = `{
                 "token_type": {
                     "type": "string",
                     "example": "Bearer"
+                }
+            }
+        },
+        "auth.VerifyResetCodeRequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "email"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "maxLength": 6,
+                    "minLength": 6,
+                    "example": "012345"
+                },
+                "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 255
                 }
             }
         },
@@ -1696,7 +1925,6 @@ const docTemplate = `{
                     "format": "int64"
                 },
                 "is_participate": {
-                    "description": "Whether the authenticated user is an active participant in this tournament.",
                     "type": "boolean"
                 },
                 "is_selected_tournament": {

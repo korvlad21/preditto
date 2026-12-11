@@ -1,6 +1,7 @@
 package router_test
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -26,6 +27,9 @@ func TestRegisterAuthRoutes(t *testing.T) {
 	want := []string{
 		"POST /api/auth/login",
 		"POST /api/auth/logout",
+		"POST /api/auth/password-reset/confirm",
+		"POST /api/auth/password-reset/request",
+		"POST /api/auth/password-reset/verify",
 		"POST /api/auth/refresh",
 		"POST /api/auth/register",
 	}
@@ -33,7 +37,7 @@ func TestRegisterAuthRoutes(t *testing.T) {
 		t.Fatalf("auth routes = %v, want %v", got, want)
 	}
 
-	for _, path := range []string{"login", "logout", "refresh", "register"} {
+	for _, path := range []string{"login", "logout", "refresh", "register", "password-reset/request", "password-reset/verify", "password-reset/confirm"} {
 		req := httptest.NewRequest(http.MethodPost, "/api/auth/"+path, strings.NewReader("{}"))
 		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
@@ -48,5 +52,22 @@ func TestRegisterAuthRoutes(t *testing.T) {
 		if w.Body.String() != `{"success":false,"error":"`+code+`"}` {
 			t.Fatalf("%s: body=%s", path, w.Body.String())
 		}
+	}
+}
+
+func TestPasswordResetLogsOmitCredentials(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var logs bytes.Buffer
+	previous := gin.DefaultWriter
+	gin.DefaultWriter = &logs
+	defer func() { gin.DefaultWriter = previous }()
+	engine := router.New()
+	router.RegisterAuthRoutes(engine.Group("/api"), handler.NewAuthHandler(nil), nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/password-reset/confirm?code=fixture-query-code",
+		strings.NewReader(`{"password":"fixture-body-password","reset_token_hash":"fixture-body-token"}`))
+	w := httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	if w.Code != http.StatusBadRequest || !strings.Contains(logs.String(), "/api/auth/password-reset/confirm") || strings.Contains(logs.String(), "fixture-") {
+		t.Fatal("recovery log must contain the route and omit submitted credentials")
 	}
 }

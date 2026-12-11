@@ -16,11 +16,12 @@ import (
 )
 
 type AuthHandler struct {
-	service *service.AuthService
+	service      *service.AuthService
+	resetWorkers chan struct{}
 }
 
 func NewAuthHandler(service *service.AuthService) *AuthHandler {
-	return &AuthHandler{service: service}
+	return &AuthHandler{service: service, resetWorkers: make(chan struct{}, 32)}
 }
 
 // Register register a user.
@@ -147,6 +148,10 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 func authError(c *gin.Context, err error) {
 	status, code := http.StatusInternalServerError, response.InternalError
 	switch {
+	case errors.Is(err, service.ErrInvalidResetCode):
+		status, code = http.StatusBadRequest, response.InvalidResetCode
+	case errors.Is(err, service.ErrInvalidResetToken):
+		status, code = http.StatusBadRequest, response.InvalidResetToken
 	case errors.Is(err, service.ErrInvalidRequest):
 		status, code = http.StatusBadRequest, response.InvalidRequest
 	case errors.Is(err, service.ErrInvalidCredentials):

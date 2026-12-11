@@ -71,3 +71,17 @@ export function login(payload: LoginPayload): Promise<AuthResponse> {
     remember_me: payload.remember,
   })
 }
+
+export function requestResetCode(email: string) {
+  return apiPost<void>('/api/auth/password-reset/request', { email })
+}
+
+export function verifyResetCode(email: string, code: string) {
+  return apiPost<{ reset_token_hash: string }>('/api/auth/password-reset/verify', { email, code })
+}
+
+export function confirmPasswordReset(token: string, password: string, confirmation: string) {
+  return apiPost<void>('/api/auth/password-reset/confirm', {
+    reset_token_hash: token, password, password_confirmation: confirmation,
+  })
+}

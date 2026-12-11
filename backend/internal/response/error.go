@@ -4,6 +4,9 @@ import "github.com/gin-gonic/gin"
 
 // Public error codes are stable translation keys for API clients.
 const (
+	InvalidResetCode              = "INVALID_RESET_CODE"
+	InvalidResetToken             = "INVALID_RESET_TOKEN"
+	TooManyRequests               = "TOO_MANY_REQUESTS"
 	InvalidRequest                = "INVALID_REQUEST"
 	InvalidCredentials            = "INVALID_CREDENTIALS"
 	InvalidToken                  = "INVALID_TOKEN"

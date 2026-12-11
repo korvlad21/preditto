@@ -51,6 +51,10 @@ func (r *UserRepository) UpdateUser(ctx context.Context, req usersdto.UpdateUser
 		}
 		return model.UserInfo{}, fmt.Errorf("update user: %w", userWriteError(err))
 	}
+	// An address change invalidates both code and token, including a later change back.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM password_resets WHERE user_id = $1 AND email <> $2`, id, req.Email); err != nil {
+		return model.UserInfo{}, fmt.Errorf("invalidate password reset: %w", err)
+	}
 	if uploadedURL == nil && req.AvatarURL != nil && *req.AvatarURL != "" {
 		var currentURL *string
 		err := tx.QueryRowContext(ctx, `SELECT avatar_url FROM user_info WHERE user_id = $1 FOR UPDATE`, id).Scan(&currentURL)

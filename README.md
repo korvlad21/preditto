@@ -40,7 +40,7 @@ The server binds all interfaces on port 8080 by default; APP_PORT overrides the 
 
 The [mailer module](AI_LEARN/modules/email.md) sends plain-text messages with an
 optional HTML alternative. Sending is disabled by default. There is no public
-email endpoint. Successful login sends an email notification to the account
+email endpoint. Password recovery sends a six-digit code to the account email via the [recovery API](backend/docs/auth.md#password-recovery). Successful login sends an email notification to the account
 address; delivery errors are logged without failing login. Registration does not
 send messages.
 

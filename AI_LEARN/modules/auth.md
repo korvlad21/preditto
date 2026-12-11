@@ -12,6 +12,9 @@ Owns registration, credential verification, JWT issuance, refresh-session rotati
 | `/api/auth/login` | 200, user and token pair |
 | `/api/auth/refresh` | 200, replacement token pair |
 | `/api/auth/logout` | 200, success without data |
+| `/api/auth/password-reset/request` | 202, submission accepted |
+| `/api/auth/password-reset/verify` | 200, one-time reset token |
+| `/api/auth/password-reset/confirm` | 200, password changed |
 
 Exact fields, validation bounds, errors and examples live in the [auth contract](../../backend/docs/auth.md), which uses the [shared response contract](../../backend/docs/responses.md). Registration requires an authenticated admin; login, refresh and logout are public, with refresh/logout validating the submitted refresh credential. Auth requests are limited to 16 KiB and responses have no-store/no-cache headers.
 
@@ -51,13 +54,15 @@ Registration commits account, profile, role assignment and refresh session toget
 
 [Migration 17](../../backend/migrations/000017_create_password_resets.up.sql) adds `password_resets`. The user ID is both the primary key and a foreign key with `ON DELETE CASCADE`, allowing one record per account. Each record stores the destination email, a 32-byte code HMAC, creation and expiration timestamps, and a nonnegative failed-attempt count that starts at zero. Expiration must follow creation.
 
-The same migration adds storage for the reset token issued after code verification. The 32-byte token hash and token expiration are both nullable and must be set together. The hash is unique when present, and the token must expire after the row's creation. The cleanup index uses `COALESCE(reset_token_expires_at, expires_at)` so that the token's deadline applies once it has been issued. Password recovery currently has schema only. Code and token issuance, verification, consumption, and cleanup require application logic.
+The same migration adds storage for the reset token issued after code verification. The 32-byte token hash and token expiration are both nullable and must be set together. The hash is unique when present, and the token must expire after the row's creation. The cleanup index uses `COALESCE(reset_token_expires_at, expires_at)` so that the token's deadline applies once it has been issued. The [recovery service](../../backend/internal/service/password_reset.go) locks the active account before updating credentials. The mail code uses HMAC-SHA-256 with a domain-specific key derived from the refresh secret. Expiration is enforced during verification and confirmation. Expired records can remain in storage until replaced by a new request or removed with the account. Confirmation consumes the token, replaces the bcrypt hash and revokes refresh sessions transactionally. The [public API contract](../../backend/docs/auth.md#password-recovery) describes payloads, lifetimes, limits and retry behavior.
 
 ## Dependencies and limits
 
 [Config](../../backend/internal/config/config.go) requires distinct secrets of at least 32 bytes and valid access/short-refresh/long-refresh TTLs; the [database-only seed CLI](../../backend/cmd/seed/main.go) does not require JWT settings. Registration needs a provisioned participant role and an existing admin account (development seeds or deployment bootstrap). RequireRole provides registration's role gate; there is no permission-based authorization layer, access blacklist, token-family compromise detection or refresh cleanup scheduler. Existing access-token authentication does not enforce account status on every request. See users for the shared database snapshot and role middleware.
 
 ## Verification
+
+[Password recovery integration tests](../../backend/internal/handler/password_reset_postgres_test.go) cover cooldowns, blocked and unknown accounts, failed attempts, expiration, concurrent issuance and consumption, invalidation after email changes, rollback on session revocation failure, and login with the new password.
 
 From `backend/`, run `go test -race -mod=readonly -count=1 ./internal/auth ./internal/dto/auth ./internal/middleware ./internal/router ./internal/handler` for changes spanning auth behavior. Narrow the package/filter when the affected scope permits; use the [Go guide](../commands/topics/go.md) for prerequisites.
 
