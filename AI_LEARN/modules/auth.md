@@ -49,7 +49,9 @@ Registration commits account, profile, role assignment and refresh session toget
 
 [Migration 9](../../backend/migrations/000009_create_refresh_tokens.up.sql) defines `refresh_tokens`: JTI primary key, required user FK with ON DELETE CASCADE, 32-byte token hash, expiration/creation/revocation timestamps, and user/expiration indexes. Only the SHA-256 hash of the high-entropy refresh JWT is persisted. Passwords use bcrypt, not this token hash. Accounts, profiles and role relationships are documented in [users](users.md#models-and-persistence).
 
-[Migration 17](../../backend/migrations/000017_create_password_resets.up.sql) adds `password_resets`. The user ID is both the primary key and a foreign key with `ON DELETE CASCADE`, allowing one record per account. Each record stores the destination email, a 32-byte code HMAC, creation and expiration timestamps, and a nonnegative failed-attempt count that starts at zero. Expiration must follow creation and is indexed. Password recovery currently has schema only. Code issuance, delivery, verification, attempt limits, and cleanup require application logic.
+[Migration 17](../../backend/migrations/000017_create_password_resets.up.sql) adds `password_resets`. The user ID is both the primary key and a foreign key with `ON DELETE CASCADE`, allowing one record per account. Each record stores the destination email, a 32-byte code HMAC, creation and expiration timestamps, and a nonnegative failed-attempt count that starts at zero. Expiration must follow creation.
+
+The same migration adds storage for the reset token issued after code verification. The 32-byte token hash and token expiration are both nullable and must be set together. The hash is unique when present, and the token must expire after the row's creation. The cleanup index uses `COALESCE(reset_token_expires_at, expires_at)` so that the token's deadline applies once it has been issued. Password recovery currently has schema only. Code and token issuance, verification, consumption, and cleanup require application logic.
 
 ## Dependencies and limits
 
