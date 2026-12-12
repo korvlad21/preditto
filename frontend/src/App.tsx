@@ -7,6 +7,7 @@ import AppLayout from './components/AppLayout/AppLayout.tsx'
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage.tsx'
 import HomePage from './pages/HomePage/HomePage.tsx'
 import LoginPage from './pages/LoginPage/LoginPage.tsx'
+import ChangePasswordPage from './pages/ChangePasswordPage/ChangePasswordPage.tsx'
 import ProfileEditPage from './pages/ProfileEditPage/ProfileEditPage.tsx'
 import ProfilePage from './pages/ProfilePage/ProfilePage.tsx'
 import RegisterPage from './pages/RegisterPage/RegisterPage.tsx'
@@ -42,6 +43,7 @@ function App() {
           <Route element={<RequireAuth />}>
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/edit" element={<ProfileEditPage />} />
+            <Route path="/profile/change-password" element={<ChangePasswordPage />} />
             <Route path="/tournaments" element={<TournamentsPage />} />
           </Route>
         </Route>

@@ -22,6 +22,7 @@ Auth handler Swagger annotations reuse the auth request/response DTOs and User m
 
 ## Business behavior
 
+- Signed-in users can start password recovery from their profile. The frontend requests a code for the current account email on click and opens the code step under the authenticated layout. Both entry points use the same [reset form](../../frontend/src/components/PasswordResetForm/PasswordResetForm.tsx) and public recovery endpoints.
 - Registration runs RequireAuth, LoadUser and RequireRole(model.RoleCodeAdmin) before binding the request. Missing/invalid/expired access tokens return 401 UNAUTHORIZED; an authenticated user without admin receives 403 FORBIDDEN. Roles come from the shared database-loaded UserInfo snapshot, with no extra query in RequireRole. Missing callers retain LoadUser's 404 USER_NOT_FOUND behavior; database errors fail closed with 500 INTERNAL_ERROR. Login, refresh and logout do not inherit this chain.
 - Registration validates the DTO, hashes the password with bcrypt, creates an ACTIVE account and profile, assigns the existing participant role by code, and persists the first refresh session. Database uniqueness and favorite-team constraints remain authoritative; IDs are obtained from the database.
 - Registration returns the new participant's user and tokens; clients must keep the registering admin's session. The transactional registration use case and response payload are unchanged.

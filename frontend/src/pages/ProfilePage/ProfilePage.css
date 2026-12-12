@@ -7,9 +7,20 @@
   color: var(--ui-text-soft);
 }
 
-.ui-button-outline.profile-edit {
+.profile-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.profile-card__actions .ui-button-outline {
   height: 56px;
   padding: 0 22px;
+}
+
+.profile-card__actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .profile-card__body {
@@ -150,7 +161,7 @@
     align-items: stretch;
   }
 
-  .ui-button-outline.profile-edit {
+  .profile-card__actions .ui-button-outline {
     width: 100%;
   }
 

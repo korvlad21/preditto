@@ -72,8 +72,10 @@ export function login(payload: LoginPayload): Promise<AuthResponse> {
   })
 }
 
-export function requestResetCode(email: string) {
-  return apiPost<void>('/api/auth/password-reset/request', { email })
+// Returns the earliest time at which the UI can offer a resend.
+export async function requestResetCode(email: string): Promise<number> {
+  await apiPost<void>('/api/auth/password-reset/request', { email })
+  return Date.now() + 60_000
 }
 
 export function verifyResetCode(email: string, code: string) {

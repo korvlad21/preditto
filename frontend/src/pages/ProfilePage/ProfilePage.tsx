@@ -1,6 +1,9 @@
-import { Link } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { requestResetCode } from '../../api/auth.ts'
+import { ApiError } from '../../api/client.ts'
 import { displayName, useCurrentUser } from '../../auth/currentUser.ts'
-import { CalendarIcon, PencilIcon } from '../../components/Icons/Icons.tsx'
+import { CalendarIcon, LockIcon, PencilIcon } from '../../components/Icons/Icons.tsx'
 import TeamLogo from '../../components/TeamLogo/TeamLogo.tsx'
 import UserAvatar from '../../components/UserAvatar/UserAvatar.tsx'
 import type { User } from '../../types/user.ts'
@@ -82,6 +85,35 @@ function ProfileSkeleton() {
 
 function ProfilePage() {
   const { state, reload } = useCurrentUser()
+  const navigate = useNavigate()
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const active = useRef(true)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
+
+  async function startPasswordChange() {
+    if (state.status !== 'ready' || sending) return
+    setSending(true)
+    setSendError('')
+    try {
+      const resendAvailableAt = await requestResetCode(state.user.email)
+      if (active.current) {
+        navigate('/profile/change-password', {
+          state: { userId: state.user.id, resendAvailableAt },
+        })
+      }
+    } catch (error) {
+      if (active.current) {
+        setSending(false)
+        setSendError(error instanceof ApiError && error.status === 429
+          ? 'Слишком много запросов. Попробуйте через минуту.'
+          : 'Не удалось запросить код. Попробуйте ещё раз.')
+      }
+    }
+  }
 
   return (
     <section
@@ -91,12 +123,20 @@ function ProfilePage() {
     >
       <div className="ui-section-head">
         <h1 id="profile-title">Профиль</h1>
-        <Link to="/profile/edit" className="ui-button-outline profile-edit">
-          <PencilIcon />
-          Изменить профиль
-        </Link>
+        <div className="profile-card__actions">
+          <Link to="/profile/edit" className="ui-button-outline">
+            <PencilIcon />
+            Изменить профиль
+          </Link>
+          <button type="button" className="ui-button-outline" onClick={startPasswordChange}
+            disabled={sending || state.status !== 'ready'} aria-busy={sending}>
+            <LockIcon />
+            {sending ? 'Запрашиваем код…' : 'Сменить пароль'}
+          </button>
+        </div>
       </div>
 
+      {sendError && <p className="ui-alert" role="alert">{sendError}</p>}
       {state.status === 'ready' && <ProfileDetails user={state.user} />}
       {state.status === 'loading' && (
         <>
