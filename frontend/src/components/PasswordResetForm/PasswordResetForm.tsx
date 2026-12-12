@@ -1,7 +1,8 @@
 import { startTransition, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { confirmPasswordReset, requestResetCode, verifyResetCode } from '../../api/auth.ts'
+import { confirmPasswordReset, login, requestResetCode, verifyResetCode } from '../../api/auth.ts'
 import { ApiError } from '../../api/client.ts'
+import { isRememberedSession, replaceTokens } from '../../api/tokens.ts'
 import { logout } from '../../api/session.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import { emailError, passwordErrors } from '../../auth/validation.ts'
@@ -85,6 +86,17 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
         if (invalid) { setError(invalid); return }
         await confirmPasswordReset(token, password, confirmation)
         if (!active.current) return
+        if (profileEmail) {
+          try {
+            const pair = await login({ login: profileEmail, password, remember: isRememberedSession() })
+            if (!active.current) return
+            replaceTokens(pair)
+            navigate('/profile', { replace: true, state: { passwordChanged: true } })
+            return
+          } catch {
+            // The password change already committed. Continue to manual sign-in.
+          }
+        }
         await logout()
         // Commit the guest state and login notice together for the protected route.
         startTransition(() => {

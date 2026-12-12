@@ -63,6 +63,14 @@ export function getTokens(): StoredTokens | null {
   return findStorage()?.tokens ?? null
 }
 
+export function isRememberedSession(): boolean {
+  try {
+    return readFrom(window.localStorage) !== null
+  } catch {
+    return false
+  }
+}
+
 export function hasTokens(): boolean {
   return getTokens() !== null
 }

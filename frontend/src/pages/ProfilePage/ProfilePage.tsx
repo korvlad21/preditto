@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { requestResetCode } from '../../api/auth.ts'
 import { ApiError } from '../../api/client.ts'
 import { displayName, useCurrentUser } from '../../auth/currentUser.ts'
@@ -86,6 +86,13 @@ function ProfileSkeleton() {
 function ProfilePage() {
   const { state, reload } = useCurrentUser()
   const navigate = useNavigate()
+  const location = useLocation()
+  const passwordChanged = location.state?.passwordChanged === true
+  useEffect(() => {
+    if (!passwordChanged) return
+    const timer = window.setTimeout(() => navigate('/profile', { replace: true, state: null }), 5000)
+    return () => window.clearTimeout(timer)
+  }, [passwordChanged, navigate])
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const active = useRef(true)
@@ -136,6 +143,7 @@ function ProfilePage() {
         </div>
       </div>
 
+      {passwordChanged && <div className="ui-toast" role="status">Пароль успешно изменён</div>}
       {sendError && <p className="ui-alert" role="alert">{sendError}</p>}
       {state.status === 'ready' && <ProfileDetails user={state.user} />}
       {state.status === 'loading' && (

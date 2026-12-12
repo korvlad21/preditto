@@ -24,7 +24,7 @@ The login and registration forms apply backend `LoginRequest`/`RegisterRequest` 
 
 ### Profile editing (no API yet)
 
-- From `/profile`, “Сменить пароль” requests a recovery code for the profile email. After acceptance, [ChangePasswordPage](src/pages/ChangePasswordPage/ChangePasswordPage.tsx) opens at `/profile/change-password` under the signed-in layout. It shares code verification, resend and password confirmation with guest recovery and returns the user to login after success.
+- From `/profile`, “Сменить пароль” requests a recovery code for the profile email. After acceptance, [ChangePasswordPage](src/pages/ChangePasswordPage/ChangePasswordPage.tsx) opens at `/profile/change-password` under the signed-in layout. It shares code verification, resend and password confirmation with guest recovery and signs back in with the new password to return to the profile with a confirmation. If sign-in fails, the login page confirms the password change.
 - [ProfileEditPage](src/pages/ProfileEditPage/ProfileEditPage.tsx) edits first/last name and email (registration limits), the avatar (`AvatarUpload` with `initialUrl`) and the favorite team (`TeamPickerModal`, or "Убрать"); the login is read-only. The card carries `.auth-theme` so the shared auth form components keep their tokens. "Сохранить" is enabled only after a change.
 - The backend has no profile-update or avatar-upload endpoint. `updateProfile()` in [src/api/user.ts](src/api/user.ts) sends nothing and rejects with `ApiError(501, 'NOT_IMPLEMENTED')`; the page then shows an info notice that nothing was saved. Its TODO holds a draft, unconfirmed request shape. When the endpoint exists, a successful save reloads the current user and returns to `/profile`.
 
