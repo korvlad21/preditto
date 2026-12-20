@@ -309,11 +309,17 @@ func TestUpdateUserAvatarPostgres(t *testing.T) {
 	}
 	keep, _ := json.Marshal(map[string]any{"user_id": 81, "email": "owner@example.com", "avatar_url": *user.AvatarURL})
 	updatedUser(t, updateUserRequest(api, token, string(keep)))
+	if _, err := os.Stat(filepath.Join(directory, filepath.Base(*user.AvatarURL))); err != nil {
+		t.Fatal("unchanged avatar was removed", err)
+	}
 	otherAvatar, _ := json.Marshal(map[string]any{"user_id": 83, "email": "no_profile@example.com", "avatar_url": *user.AvatarURL})
 	assertError(t, updateUserRequest(api, updateToken(t, tokens, 83), string(otherAvatar)), 400, "INVALID_REQUEST")
 	second := updatedUser(t, uploadUserAvatar(t, api, token, body, stored))
 	if *user.AvatarURL == *second.AvatarURL {
 		t.Fatal("avatar UUID reused")
+	}
+	if _, err := os.Stat(filepath.Join(directory, filepath.Base(*user.AvatarURL))); !os.IsNotExist(err) {
+		t.Fatal("replaced avatar was not removed", err)
 	}
 	// Reject excessive dimensions before allocating image pixels.
 	huge := append([]byte(nil), picture...)
@@ -329,7 +335,7 @@ func TestUpdateUserAvatarPostgres(t *testing.T) {
 	assertError(t, uploadUserAvatar(t, api, token, `{"user_id":81,"email":"changed@example.com","favorite_team_id":999}`, picture), 400, "FAVORITE_TEAM_NOT_FOUND")
 	assertError(t, uploadUserAvatar(t, api, token, string(keep), picture), 400, "INVALID_REQUEST")
 	files, err := os.ReadDir(directory)
-	if err != nil || len(files) != 2 || !sameUpdateUser(second, readUpdateUser(t, db, 81)) {
+	if err != nil || len(files) != 1 || files[0].Name() != filepath.Base(*second.AvatarURL) || !sameUpdateUser(second, readUpdateUser(t, db, 81)) {
 		t.Fatal("failed upload left a file or modified database", err)
 	}
 	// A filesystem error occurs before database changes.
@@ -345,6 +351,39 @@ func TestUpdateUserAvatarPostgres(t *testing.T) {
 	cleared := updatedUser(t, updateUserRequest(api, token, `{"user_id":81,"email":"owner@example.com","avatar_url":""}`))
 	if cleared.AvatarURL != nil {
 		t.Fatal("avatar was not cleared")
+	}
+	if files, err := os.ReadDir(directory); err != nil || len(files) != 0 {
+		t.Fatal("cleared avatar left a file", err)
+	}
+}
+
+func TestUpdateUserConcurrentAvatarsPostgres(t *testing.T) {
+	db := postgres(t)
+	seedUpdateUsers(t, db)
+	directory := t.TempDir()
+	api, tokens := updateUserAPI(t, db, directory, nil)
+	token := updateToken(t, tokens, 81)
+	picture := avatarPNG(t)
+	body := `{"user_id":81,"email":"owner@example.com"}`
+	first := updatedUser(t, uploadUserAvatar(t, api, token, body, picture))
+	execSQL(t, db, "INSERT INTO user_info (user_id, avatar_url) VALUES (82, $1)", *first.AvatarURL)
+	results := make(chan *httptest.ResponseRecorder, 2)
+	for i := 0; i < 2; i++ {
+		go func() {
+			results <- uploadUserAvatar(t, api, token, body, picture)
+		}()
+	}
+	updatedUser(t, <-results)
+	updatedUser(t, <-results)
+	last := readUpdateUser(t, db, 81)
+	files, err := os.ReadDir(directory)
+	if err != nil || len(files) != 2 {
+		t.Fatalf("expected only shared and current files: %v %v", files, err)
+	}
+	for _, url := range []string{*first.AvatarURL, *last.AvatarURL} {
+		if _, err := os.Stat(filepath.Join(directory, filepath.Base(url))); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

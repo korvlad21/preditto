@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 
 	usersdto "preditto/internal/dto/users"
 	"preditto/internal/model"
@@ -38,13 +39,22 @@ func (s *UserService) UpdateUser(ctx context.Context, req usersdto.UpdateUserReq
 		}
 		uploadedURL, cleanup = &url, remove
 	}
-	user, err := s.repo.UpdateUser(ctx, req, uploadedURL)
+	result, err := s.repo.UpdateUser(ctx, req, uploadedURL)
 	if err != nil && cleanup != nil && !errors.Is(err, repository.ErrUserCommitUncertain) {
 		if cleanupErr := cleanup(); cleanupErr != nil {
 			return model.UserInfo{}, fmt.Errorf("avatar cleanup after user update (%v): %w", err, cleanupErr)
 		}
 	}
-	return user, err
+	if err != nil {
+		return model.UserInfo{}, err
+	}
+	// The write has committed. A cleanup failure cannot undo it.
+	if result.ObsoleteAvatarURL != "" && (result.User.AvatarURL == nil || *result.User.AvatarURL != result.ObsoleteAvatarURL) {
+		if err := s.avatars.remove(result.ObsoleteAvatarURL); err != nil {
+			log.Printf("remove previous avatar for user %d: %v", req.UserID, err)
+		}
+	}
+	return result.User, nil
 }
 
 func (s *UserService) GetUserInfo(ctx context.Context, id int64) (model.UserInfo, error) {

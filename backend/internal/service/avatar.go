@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 )
 
 const (
@@ -29,6 +30,27 @@ type AvatarStore struct {
 
 func NewAvatarStore(directory string) *AvatarStore {
 	return &AvatarStore{directory: directory}
+}
+
+var storedAvatarURL = regexp.MustCompile(`^/users/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$`)
+
+func (s *AvatarStore) remove(url string) error {
+	// Legacy or external URLs are not files managed by this store.
+	if !storedAvatarURL.MatchString(url) {
+		return nil
+	}
+	path := filepath.Join(s.directory, filepath.Base(url))
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("unexpected avatar file type: %s", info.Mode())
+	}
+	return os.Remove(path)
 }
 
 func (s *AvatarStore) save(source io.Reader) (url string, cleanup func() error, err error) {

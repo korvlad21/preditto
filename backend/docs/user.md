@@ -129,8 +129,8 @@ envelope with `Cache-Control: no-store`. After commit, self-updates refresh the
 existing shared snapshot. An admin editing another account keeps their own snapshot.
 
 The transaction uses `UPDATE users ... RETURNING id`, deletion of password reset records bound to a different email, a profile UPSERT and the
-final `GetUserInfo` query. Only a nonempty client-supplied `avatar_url` without
-an upload requires an additional locked read for comparison. This is four SQL
+final `GetUserInfo` query. An upload or a non-null `avatar_url` requires a locked
+read to validate the URL or identify the previous file for cleanup. This is four SQL
 statements normally, or five with that check, excluding BEGIN/COMMIT and the
 middleware's user load. Email conflicts are checked before the stored avatar URL.
 
@@ -169,10 +169,13 @@ Uploaded files are ignored by Git.
 
 The image is written and closed before the SQL transaction. A write failure
 prevents database changes; a known database failure removes the new file.
-Cleanup failures return an internal error and retain server-side details.
+Failed rollback cleanup returns an internal error and retains server-side details.
 An uncertain COMMIT outcome retains the new file to avoid deleting an image
-the database may reference. Replaced/cleared files are also retained to avoid
-concurrent-request deletion races. Filesystem and SQL cannot share a transaction:
+the database may reference. After a confirmed replacement or clear, the server
+removes the previous regular JPEG file before returning. It uses the stored
+URL read under lock and skips shared URLs and paths outside the generated
+UUID v4 naming scheme. Missing files are harmless. Post-commit deletion
+errors are logged and the profile update remains successful. Filesystem and SQL cannot share a transaction:
 process termination can leave an unreferenced file. Reconciliation is outside
 this endpoint.
 

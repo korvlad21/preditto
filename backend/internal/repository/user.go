@@ -35,34 +35,53 @@ func NewUserRepository(db *sql.DB) *UserRepository {
 	return &UserRepository{db: db, query: db}
 }
 
+type UserUpdateResult struct {
+	User              model.UserInfo
+	ObsoleteAvatarURL string
+}
+
 // UpdateUser serializes profile updates and atomically writes both tables.
 // uploadedURL is trusted output from AvatarStore, never a client-supplied path.
-func (r *UserRepository) UpdateUser(ctx context.Context, req usersdto.UpdateUserRequest, uploadedURL *string) (model.UserInfo, error) {
+func (r *UserRepository) UpdateUser(ctx context.Context, req usersdto.UpdateUserRequest, uploadedURL *string) (UserUpdateResult, error) {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
-		return model.UserInfo{}, fmt.Errorf("begin user update: %w", err)
+		return UserUpdateResult{}, fmt.Errorf("begin user update: %w", err)
 	}
 	defer tx.Rollback()
 	var id int64
 	// UPDATE also locks the account, serializing profile writes for this user.
 	if err := tx.QueryRowContext(ctx, `UPDATE users SET email = $1 WHERE id = $2 RETURNING id`, req.Email, req.UserID).Scan(&id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return model.UserInfo{}, ErrNotFound
+			return UserUpdateResult{}, ErrNotFound
 		}
-		return model.UserInfo{}, fmt.Errorf("update user: %w", userWriteError(err))
+		return UserUpdateResult{}, fmt.Errorf("update user: %w", userWriteError(err))
 	}
 	// An address change invalidates both code and token, including a later change back.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM password_resets WHERE user_id = $1 AND email <> $2`, id, req.Email); err != nil {
-		return model.UserInfo{}, fmt.Errorf("invalidate password reset: %w", err)
+		return UserUpdateResult{}, fmt.Errorf("invalidate password reset: %w", err)
 	}
-	if uploadedURL == nil && req.AvatarURL != nil && *req.AvatarURL != "" {
+	// Read the actual previous URL under the account lock, never from the
+	// middleware snapshot. Clients cannot assign another profile's URL.
+	var obsoleteURL string
+	if uploadedURL != nil || req.AvatarURL != nil {
 		var currentURL *string
-		err := tx.QueryRowContext(ctx, `SELECT avatar_url FROM user_info WHERE user_id = $1 FOR UPDATE`, id).Scan(&currentURL)
+		var shared bool
+		err := tx.QueryRowContext(ctx, `
+			SELECT p.avatar_url, EXISTS (
+				SELECT 1 FROM user_info other
+				WHERE other.user_id <> p.user_id AND other.avatar_url = p.avatar_url
+			)
+			FROM user_info p WHERE p.user_id = $1 FOR UPDATE OF p
+		`, id).Scan(&currentURL, &shared)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return model.UserInfo{}, fmt.Errorf("lock user profile: %w", err)
+			return UserUpdateResult{}, fmt.Errorf("lock user profile: %w", err)
 		}
-		if currentURL == nil || *req.AvatarURL != *currentURL {
-			return model.UserInfo{}, ErrInvalidAvatarURL
+		if uploadedURL == nil && *req.AvatarURL != "" {
+			if currentURL == nil || *req.AvatarURL != *currentURL {
+				return UserUpdateResult{}, ErrInvalidAvatarURL
+			}
+		} else if currentURL != nil && !shared {
+			obsoleteURL = *currentURL
 		}
 	}
 	avatarURL := req.AvatarURL
@@ -79,16 +98,16 @@ func (r *UserRepository) UpdateUser(ctx context.Context, req usersdto.UpdateUser
 			avatar_url = CASE WHEN $5::text IS NULL THEN user_info.avatar_url ELSE EXCLUDED.avatar_url END
 	`, id, req.FirstName, req.LastName, req.FavoriteTeamID, avatarURL)
 	if err != nil {
-		return model.UserInfo{}, fmt.Errorf("update user profile: %w", userWriteError(err))
+		return UserUpdateResult{}, fmt.Errorf("update user profile: %w", userWriteError(err))
 	}
 	user, err := (&UserRepository{query: tx}).GetUserInfo(ctx, id)
 	if err != nil {
-		return model.UserInfo{}, err
+		return UserUpdateResult{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return model.UserInfo{}, fmt.Errorf("commit user update: %w", errors.Join(ErrUserCommitUncertain, err))
+		return UserUpdateResult{}, fmt.Errorf("commit user update: %w", errors.Join(ErrUserCommitUncertain, err))
 	}
-	return user, nil
+	return UserUpdateResult{User: user, ObsoleteAvatarURL: obsoleteURL}, nil
 }
 
 // CreateUser must be called within InTransaction so profile failures roll back users.
