@@ -4,6 +4,7 @@ import GuestOnly from './auth/GuestOnly.tsx'
 import RequireAdmin from './auth/RequireAdmin.tsx'
 import RequireAuth from './auth/RequireAuth.tsx'
 import AppLayout from './components/AppLayout/AppLayout.tsx'
+import LanguageSwitcher from './components/LanguageSwitcher/LanguageSwitcher.tsx'
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage.tsx'
 import HomePage from './pages/HomePage/HomePage.tsx'
 import LoginPage from './pages/LoginPage/LoginPage.tsx'
@@ -18,6 +19,7 @@ import './App.css'
 function AuthLayout() {
   return (
     <main className="app-main">
+      <LanguageSwitcher />
       <Outlet />
     </main>
   )

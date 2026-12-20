@@ -27,6 +27,12 @@ Do not load all knowledge or archives by default. Routine read/search commands n
 - Update shared architecture or instructions only when boundaries or conventions change. Link shared rules instead of copying them into modules.
 - Do not create extra documents or update memory merely because a task occurred. Internal changes that leave documented facts unchanged need no documentation edits. The analysis-only restriction above also applies to discovered documentation drift.
 
+## Frontend localization
+
+- Every new or changed frontend feature must include translations for all supported languages (currently Russian and English) in [the frontend dictionaries](frontend/src/i18n/). Cover visible text, accessibility labels, validation, API errors and notifications. Reuse existing keys and translate at render time so language changes preserve form state.
+- Format dates, numbers and currency using the active locale. Preserve names and other content returned by the API. Translate UI labels for technical status and error codes.
+- Verify the affected screens in both languages and check that translations have matching keys and interpolation variables.
+
 ## Conditional workflows
 
 - Text edits: [encoding-safe editing](docs/ai/skills/encoding-safe-editing.md).

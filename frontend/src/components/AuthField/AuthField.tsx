@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { EyeIcon, EyeOffIcon } from '../Icons/Icons.tsx'
 
 type Props = ComponentProps<'input'> & { name: string; label: string; icon: ReactNode; error?: string }
 
 export default function AuthField({ name, label, icon, error, type = 'text', ...props }: Props) {
+  const { t } = useTranslation()
   const [visible, setVisible] = useState(false)
   return (
     <div className="auth-field">
@@ -15,7 +17,7 @@ export default function AuthField({ name, label, icon, error, type = 'text', ...
           aria-invalid={error ? true : undefined} aria-describedby={error ? name + '-error' : undefined} />
         {type === 'password' && (
           <button type="button" className="auth-field__toggle" aria-controls={name}
-            aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={visible}
+            aria-label={visible ? t('auth.hidePassword') : t('auth.showPassword')} aria-pressed={visible}
             onClick={() => setVisible(!visible)}>
             {visible ? <EyeIcon /> : <EyeOffIcon />}
           </button>

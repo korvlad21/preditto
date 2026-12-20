@@ -1,3 +1,6 @@
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
+import { formatDate, formatMoney } from '../../i18n/format.ts'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client.ts'
@@ -21,75 +24,46 @@ type StatusFilter = TournamentStatus | 'all'
 // mine / not-mine go to the API (is_participate); current is filtered on the client.
 type ParticipationFilter = 'all' | 'mine' | 'not-mine' | 'current'
 
-const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: 'Все' },
-  { value: 'active', label: 'Идут' },
-  { value: 'upcoming', label: 'Скоро' },
-  { value: 'finished', label: 'Завершённые' },
+const STATUS_FILTERS: { value: StatusFilter; label: ParseKeys }[] = [
+  { value: 'all', label: 'common.all' },
+  { value: 'active', label: 'tournaments.activeFilter' },
+  { value: 'upcoming', label: 'tournaments.upcoming' },
+  { value: 'finished', label: 'tournaments.finishedFilter' },
 ]
 
-const PARTICIPATION_FILTERS: { value: ParticipationFilter; label: string }[] = [
-  { value: 'all', label: 'Все турниры' },
-  { value: 'mine', label: 'Я участвую' },
-  { value: 'not-mine', label: 'Не участвую' },
-  { value: 'current', label: 'Текущий' },
+const PARTICIPATION_FILTERS: { value: ParticipationFilter; label: ParseKeys }[] = [
+  { value: 'all', label: 'tournaments.all' },
+  { value: 'mine', label: 'tournaments.mine' },
+  { value: 'not-mine', label: 'tournaments.notMine' },
+  { value: 'current', label: 'tournaments.current' },
 ]
 
-const STATUS_LABELS: Record<TournamentStatus, string> = {
-  active: 'Идёт',
-  upcoming: 'Скоро',
-  finished: 'Завершён',
+const STATUS_LABELS: Record<TournamentStatus, ParseKeys> = {
+  active: 'tournaments.active',
+  upcoming: 'tournaments.upcoming',
+  finished: 'tournaments.finished',
 }
 
 // select_tournament error codes (backend/docs/tournaments.md#select-a-tournament).
-const SELECT_ERRORS: Record<string, string> = {
-  TOURNAMENT_NOT_FOUND: 'Турнир не найден — возможно, он был удалён',
-  USER_INFO_NOT_FOUND: 'Профиль пользователя не найден',
-  USER_NOT_FOUND: 'Пользователь не найден',
-  INVALID_TOURNAMENT_ID: 'Некорректный турнир',
-  TOURNAMENT_ID_REQUIRED: 'Некорректный турнир',
-  TOURNAMENT_UPDATE_FAILED: 'Не удалось сохранить выбор турнира',
+const SELECT_ERRORS: Partial<Record<string, ParseKeys>> = {
+  TOURNAMENT_PARTICIPANT_NOT_FOUND: 'errors.participant',
+  TOURNAMENT_NOT_FOUND: 'errors.tournamentMissing',
+  USER_INFO_NOT_FOUND: 'errors.userProfile',
+  USER_NOT_FOUND: 'errors.user',
+  INVALID_TOURNAMENT_ID: 'errors.tournamentInvalid',
+  TOURNAMENT_ID_REQUIRED: 'errors.tournamentInvalid',
+  TOURNAMENT_UPDATE_FAILED: 'errors.tournamentSave',
 }
 
 function parseFilter<T extends string>(value: string | null, allowed: readonly { value: T }[]): T {
   return allowed.find((item) => item.value === value)?.value ?? allowed[0].value
 }
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
-
-function formatDate(value?: string): string {
-  if (!value) return ''
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date)
-}
-
-function formatPeriod(start?: string, end?: string): string {
-  const from = formatDate(start)
-  const to = formatDate(end)
-  if (from && to) return `${from} — ${to}`
-  if (from) return `с ${from}`
-  return to ? `до ${to}` : ''
-}
-
-function formatMoney(amount: number, currency?: string): string {
-  if (amount === 0) return 'Бесплатно'
-  if (!currency) return new Intl.NumberFormat('ru-RU').format(amount)
-  try {
-    return new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).format(amount)
-  } catch {
-    return `${amount} ${currency}`
-  }
-}
-
 function withCurrent(list: Tournament[], currentId: number | null): Tournament[] {
   return list.map((t) => ({ ...t, isCurrent: t.id === currentId }))
 }
 
-type CardNotice = { kind: 'error'; text: string }
+type CardNotice = { kind: 'error'; text: ParseKeys }
 
 type CardProps = {
   tournament: Tournament
@@ -99,45 +73,49 @@ type CardProps = {
   onSelect: (id: number) => void
 }
 
-function TournamentCard({ tournament: t, notice, isBusy, disabled, onSelect }: CardProps) {
-  const titleId = `tournament-${t.id}-title`
-  const period = formatPeriod(t.startDate, t.endDate)
-  const participants =
-    t.participantsLimit !== undefined
-      ? `${t.participantsCount} / ${t.participantsLimit}`
-      : String(t.participantsCount)
+function TournamentCard({ tournament, notice, isBusy, disabled, onSelect }: CardProps) {
+  const { t, i18n } = useTranslation()
+  const titleId = `tournament-${tournament.id}-title`
+  const from = formatDate(tournament.startDate, i18n.language)
+  const to = formatDate(tournament.endDate, i18n.language)
+  const period = from && to ? `${from} — ${to}`
+    : from ? t('tournaments.from', { date: from })
+    : to ? t('tournaments.until', { date: to }) : ''
+  const count = tournament.participantsCount.toLocaleString(i18n.language)
+  const limit = tournament.participantsLimit?.toLocaleString(i18n.language)
+  const participants = limit ? `${count} / ${limit}` : count
 
   return (
     <li
-      className={t.isCurrent ? 'tournament-card tournament-card--current' : 'tournament-card'}
+      className={tournament.isCurrent ? 'tournament-card tournament-card--current' : 'tournament-card'}
       aria-labelledby={titleId}
     >
       <div className="tournament-card__top">
-        <span className={`tournament-status tournament-status--${t.status}`}>
-          {STATUS_LABELS[t.status]}
+        <span className={`tournament-status tournament-status--${tournament.status}`}>
+          {t(STATUS_LABELS[tournament.status])}
         </span>
-        {t.isCurrent ? (
+        {tournament.isCurrent ? (
           // Receives focus after a successful selection.
-          <span id={`tournament-${t.id}-current`} className="tournament-card__current" tabIndex={-1}>
+          <span id={`tournament-${tournament.id}-current`} className="tournament-card__current" tabIndex={-1}>
             <CheckIcon />
-            Текущий турнир
+            {t('tournaments.currentBadge')}
           </span>
-        ) : t.isParticipating && (
+        ) : tournament.isParticipating && (
           <span className="tournament-card__participating">
             <CheckCircleIcon />
-            Вы участвуете
+            {t('tournaments.participating')}
           </span>
         )}
       </div>
 
       <h2 id={titleId} className="tournament-card__name">
-        {t.name}
+        {tournament.name}
       </h2>
-      {t.type && <p className="tournament-card__type">{t.type}</p>}
+      {tournament.type && <p className="tournament-card__type">{tournament.type}</p>}
 
       {notice && (
         <div className="ui-alert tournament-card__alert" role="alert">
-          {notice.text}
+          {t(notice.text)}
         </div>
       )}
 
@@ -146,7 +124,7 @@ function TournamentCard({ tournament: t, notice, isBusy, disabled, onSelect }: C
           <div>
             <dt>
               <CalendarIcon />
-              <span className="visually-hidden">Даты</span>
+              <span className="visually-hidden">{t('tournaments.dates')}</span>
             </dt>
             <dd>{period}</dd>
           </div>
@@ -154,55 +132,65 @@ function TournamentCard({ tournament: t, notice, isBusy, disabled, onSelect }: C
         <div>
           <dt>
             <UserIcon />
-            <span className="visually-hidden">Участники</span>
+            <span className="visually-hidden">{t('tournaments.participants')}</span>
           </dt>
-          <dd>Участников: {participants}</dd>
+          <dd>{t('tournaments.count', { value: participants })}</dd>
         </div>
-        {t.entryFee !== undefined && (
+        {tournament.entryFee !== undefined && (
           <div>
             <dt>
               <TrophyIcon />
-              <span className="visually-hidden">Взнос</span>
+              <span className="visually-hidden">{t('tournaments.fee')}</span>
             </dt>
-            <dd>Взнос: {formatMoney(t.entryFee, t.currency)}</dd>
+            <dd>
+              {t('tournaments.fee')}: {tournament.entryFee === 0
+                ? t('tournaments.free')
+                : formatMoney(tournament.entryFee, tournament.currency, i18n.language)}
+            </dd>
           </div>
         )}
-        {t.prizePool !== undefined && (
+        {tournament.prizePool !== undefined && (
           <div>
             <dt>
               <TrophyIcon />
-              <span className="visually-hidden">Призовой фонд</span>
+              <span className="visually-hidden">{t('tournaments.pool')}</span>
             </dt>
-            <dd>Призовой фонд: {formatMoney(t.prizePool, t.currency)}</dd>
+            <dd>
+              {t('tournaments.pool')}: {tournament.prizePool === 0
+                ? t('tournaments.free')
+                : formatMoney(tournament.prizePool, tournament.currency, i18n.language)}
+            </dd>
           </div>
         )}
       </dl>
 
-      {t.prizes && (
+      {tournament.prizes && (
         <div className="tournament-prizes">
-          <span className="tournament-prizes__label">Распределение призов</span>
+          <span className="tournament-prizes__label">{t('tournaments.prizes')}</span>
           <ol className="tournament-prizes__list">
-            {t.prizes.map((prize) => (
+            {tournament.prizes.map((prize) => (
               <li key={prize.place} className={`tournament-prize tournament-prize--${prize.place}`}>
-                <span className="tournament-prize__place">{prize.place} место</span>
-                <span className="tournament-prize__value">{prize.percent}%</span>
+                <span className="tournament-prize__place">{t('tournaments.place', { place: prize.place })}</span>
+                <span className="tournament-prize__value">
+                  {prize.percent.toLocaleString(i18n.language)}%
+                </span>
               </li>
             ))}
           </ol>
         </div>
       )}
 
-      {t.isParticipating && !t.isCurrent && (
+      {tournament.isParticipating && !tournament.isCurrent && (
         <button
           type="button"
           className="tournament-card__action ui-button-outline"
           disabled={disabled}
           aria-busy={isBusy || undefined}
           aria-describedby={titleId}
-          onClick={() => onSelect(t.id)}
+          onClick={() => onSelect(tournament.id)}
         >
           {isBusy && <span className="ui-spinner" aria-hidden="true" />}
-          {isBusy ? 'Выбираем…' : 'Выбрать турнир'}
+          {isBusy ? t('tournaments.selecting') : t('tournaments.select')}
         </button>
       )}
     </li>
@@ -232,10 +220,11 @@ function SegmentGroup<T extends string>({
   onChange,
 }: {
   label: string
-  items: { value: T; label: string }[]
+  items: { value: T; label: ParseKeys }[]
   value: T
   onChange: (value: T) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="tournaments-segments" role="group" aria-label={label}>
       {items.map((item) => (
@@ -246,7 +235,7 @@ function SegmentGroup<T extends string>({
           aria-pressed={value === item.value}
           onClick={() => onChange(item.value)}
         >
-          {item.label}
+          {t(item.label)}
         </button>
       ))}
     </div>
@@ -258,6 +247,7 @@ type LoadResult =
   | { key: string; status: 'error' }
 
 function TournamentsPage() {
+  const { t } = useTranslation()
   const { reload: reloadUser } = useCurrentUser()
   const [searchParams, setSearchParams] = useSearchParams()
   const status = parseFilter(searchParams.get('status'), STATUS_FILTERS)
@@ -268,7 +258,7 @@ function TournamentsPage() {
   // Card whose select request is in flight; all action buttons are disabled meanwhile.
   const [busyId, setBusyId] = useState<number | null>(null)
   const [cardNotices, setCardNotices] = useState<Record<number, CardNotice>>({})
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState<ParseKeys | ''>('')
   // Element id to focus once it is rendered (the current badge after select).
   const pendingFocus = useRef<string | null>(null)
   const latestKey = useRef('')
@@ -376,13 +366,13 @@ function TournamentsPage() {
       setBusyId(null)
       if (handleUnauthorized(error)) return
       const code = error instanceof ApiError ? error.code : ''
-      setNotice(id, { kind: 'error', text: SELECT_ERRORS[code] ?? 'Не удалось выбрать турнир' })
+      setNotice(id, { kind: 'error', text: SELECT_ERRORS[code] ?? 'errors.tournamentSelect' })
       return
     }
 
     setBusyId(null)
     pendingFocus.current = `tournament-${id}-current`
-    setToast('Турнир выбран')
+    setToast('tournaments.selected')
     refreshList(key)
   }
 
@@ -395,22 +385,22 @@ function TournamentsPage() {
     <section className="tournaments-page ui-panel" aria-labelledby="tournaments-title">
       <div className="ui-section-head">
         <div>
-          <h1 id="tournaments-title">Выбор турнира</h1>
+          <h1 id="tournaments-title">{t('nav.tournaments')}</h1>
           <p className="tournaments-page__subtitle">
-            Текущий турнир используется для прогнозов и таблиц на платформе
+            {t('tournaments.subtitle')}
           </p>
         </div>
       </div>
 
       <div className="tournaments-filters">
         <SegmentGroup
-          label="Статус турнира"
+          label={t('tournaments.status')}
           items={STATUS_FILTERS}
           value={status}
           onChange={(value) => setFilter('status', value)}
         />
         <SegmentGroup
-          label="Участие"
+          label={t('tournaments.participation')}
           items={PARTICIPATION_FILTERS}
           value={participation}
           onChange={(value) => setFilter('participation', value)}
@@ -418,16 +408,16 @@ function TournamentsPage() {
       </div>
 
       <p className="visually-hidden" role="status">
-        {isLoading ? 'Загружаем турниры…' : tournaments ? `Найдено турниров: ${tournaments.length}` : ''}
+        {isLoading ? t('tournaments.loading') : tournaments && t('tournaments.found', { value: tournaments.length })}
       </p>
 
       {isLoading && <TournamentsSkeleton />}
 
       {!isLoading && result?.status === 'error' && (
         <div className="ui-alert" role="alert">
-          Не удалось загрузить турниры
+          {t('errors.tournaments')}
           <button type="button" className="ui-button-outline" onClick={() => setAttempt((n) => n + 1)}>
-            Повторить
+            {t('common.retry')}
           </button>
         </div>
       )}
@@ -435,8 +425,8 @@ function TournamentsPage() {
       {tournaments && tournaments.length === 0 && (
         <p className="tournaments-empty">
           {participation === 'current' && status === 'all'
-            ? 'Текущий турнир не выбран'
-            : 'Турниров с такими условиями нет'}
+            ? t('tournaments.noCurrent')
+            : t('tournaments.empty')}
         </p>
       )}
 
@@ -460,7 +450,7 @@ function TournamentsPage() {
     {toast && (
       <div className="ui-toast" role="status">
         <CheckIcon />
-        {toast}
+        {t(toast)}
       </div>
     )}
     </>

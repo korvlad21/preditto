@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { login as loginRequest } from '../../api/auth.ts'
@@ -21,17 +23,17 @@ const devCredentials = import.meta.env.DEV
   ? { login: 'hanna_stoma', password: '12345678' }
   : { login: '', password: '' }
 
-type FieldErrors = { login?: string; password?: string }
+type FieldErrors = { login?: ParseKeys; password?: ParseKeys }
 
 function validate(login: string, password: string): FieldErrors {
   const errors: FieldErrors = {}
   if (login.trim() === '') {
-    errors.login = 'Введите логин или email'
+    errors.login = 'validation.loginRequired'
   }
   if (password === '') {
-    errors.password = 'Введите пароль'
+    errors.password = 'validation.passwordRequired'
   } else if (password.length < 8) {
-    errors.password = 'Минимум 8 символов'
+    errors.password = 'validation.tooShort'
   }
   return errors
 }
@@ -44,27 +46,28 @@ function returnPath(state: unknown): string {
 }
 
 // Error codes of POST /api/auth/login (backend/docs/auth.md#errors).
-function loginErrorMessage(error: unknown): string {
+function loginErrorMessage(error: unknown): ParseKeys {
   const code = error instanceof ApiError ? error.code : ''
   switch (code) {
     case 'INVALID_CREDENTIALS':
-      return 'Неверный логин или пароль'
+      return 'errors.credentials'
     case 'USER_BLOCKED':
-      return 'Аккаунт заблокирован'
+      return 'errors.blocked'
     case 'INVALID_REQUEST':
-      return 'Проверьте введённые данные'
+      return 'errors.invalid'
     default:
-      return 'Не удалось войти. Попробуйте ещё раз'
+      return 'errors.signIn'
   }
 }
 
 function LoginPage() {
+  const { t } = useTranslation()
   const [login, setLogin] = useState(devCredentials.login)
   const [password, setPassword] = useState(devCredentials.password)
   const [remember, setRemember] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [serverError, setServerError] = useState('')
+  const [serverError, setServerError] = useState<ParseKeys | ''>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const loginRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
@@ -104,18 +107,18 @@ function LoginPage() {
     <section className="page auth-page">
       <div className="auth-card">
         <BrandLogo size="sm" />
-        <h1>Авторизация</h1>
+        <h1>{t('auth.title')}</h1>
         <p className="auth-subtitle">
-          Войдите в свой аккаунт, чтобы продолжить пользоваться платформой
+          {t('auth.subtitle')}
         </p>
 
         {location.state?.passwordReset === true && (
-          <div className="auth-alert auth-alert--success" role="status">Пароль успешно изменён</div>
+          <div className="auth-alert auth-alert--success" role="status">{t('auth.changed')}</div>
         )}
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-field">
             <label htmlFor="login" className="visually-hidden">
-              Логин или email
+              {t('auth.usernameOrEmail')}
             </label>
             <div className="auth-field__control">
               <UserIcon className="auth-field__icon" />
@@ -126,7 +129,7 @@ function LoginPage() {
                 autoComplete="username"
                 required
                 maxLength={255}
-                placeholder="Логин или email"
+                placeholder={t('auth.usernameOrEmail')}
                 value={login}
                 aria-invalid={errors.login ? true : undefined}
                 aria-describedby={errors.login ? 'login-error' : undefined}
@@ -139,14 +142,14 @@ function LoginPage() {
             </div>
             {errors.login && (
               <p className="form-error" id="login-error">
-                {errors.login}
+                {t(errors.login)}
               </p>
             )}
           </div>
 
           <div className="auth-field">
             <label htmlFor="password" className="visually-hidden">
-              Пароль
+              {t('auth.password')}
             </label>
             <div className="auth-field__control">
               <LockIcon className="auth-field__icon" />
@@ -157,7 +160,7 @@ function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
-                placeholder="Пароль"
+                placeholder={t('auth.password')}
                 value={password}
                 aria-invalid={errors.password ? true : undefined}
                 aria-describedby={errors.password ? 'password-error' : undefined}
@@ -170,7 +173,7 @@ function LoginPage() {
               <button
                 type="button"
                 className="auth-field__toggle"
-                aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                 aria-pressed={showPassword}
                 aria-controls="password"
                 onClick={() => setShowPassword((prev) => !prev)}
@@ -180,7 +183,7 @@ function LoginPage() {
             </div>
             {errors.password && (
               <p className="form-error" id="password-error">
-                {errors.password}
+                {t(errors.password)}
               </p>
             )}
           </div>
@@ -197,16 +200,16 @@ function LoginPage() {
               <span className="auth-checkbox" aria-hidden="true">
                 <CheckIcon />
               </span>
-              Запомнить меня
+              {t('auth.remember')}
             </label>
             <Link to="/forgot-password" className="auth-forgot">
-              Забыли пароль?
+              {t('auth.forgot')}
             </Link>
           </div>
 
           {serverError && (
             <div className="auth-alert" role="alert">
-              {serverError}
+              {t(serverError)}
             </div>
           )}
 
@@ -219,18 +222,18 @@ function LoginPage() {
             {isSubmitting ? (
               <>
                 <span className="auth-spinner" aria-hidden="true" />
-                <span className="auth-loading-text">Входим…</span>
+                <span className="auth-loading-text">{t('auth.signingIn')}</span>
               </>
             ) : (
               <>
-                Войти
+                {t('auth.signIn')}
                 <ArrowRightIcon className="auth-submit__arrow" />
               </>
             )}
           </button>
         </form>
 
-        <p className="auth-switch">Нет аккаунта? Обратитесь к администратору</p>
+        <p className="auth-switch">{t('auth.noAccount')}</p>
       </div>
     </section>
   )

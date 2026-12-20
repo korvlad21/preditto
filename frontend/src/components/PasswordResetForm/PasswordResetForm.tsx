@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { startTransition, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { confirmPasswordReset, login, requestResetCode, verifyResetCode } from '../../api/auth.ts'
@@ -11,8 +13,8 @@ import { LockIcon, MailIcon } from '../Icons/Icons.tsx'
 import '../../styles/auth.css'
 import './PasswordResetForm.css'
 
-const titles = { email: 'Восстановление пароля', code: 'Введите код из письма', password: 'Установите новый пароль' }
-const actions = { email: 'Получить код', code: 'Подтвердить код', password: 'Сменить пароль' }
+const titles = { email: 'reset.title', code: 'reset.codeTitle', password: 'reset.passwordTitle' } as const
+const actions = { email: 'reset.send', code: 'reset.verify', password: 'reset.change' } as const
 
 type Props = {
   profileEmail?: string
@@ -21,6 +23,7 @@ type Props = {
 }
 
 export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0, onCodeRequested }: Props) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { reload } = useCurrentUser()
   const [step, setStep] = useState<keyof typeof titles>(profileEmail ? 'code' : 'email')
@@ -30,7 +33,7 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000)))
-  const [error, setError] = useState('')
+  const [error, setError] = useState<ParseKeys | ''>('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const active = useRef(true)
@@ -74,7 +77,7 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
         setCode('')
         setStep('code')
       } else if (step === 'code') {
-        if (code.length !== 6) { setError('Введите все 6 цифр кода'); return }
+        if (code.length !== 6) { setError('validation.code'); return }
         const result = await verifyResetCode(address, code)
         if (!active.current) return
         setToken(result.reset_token_hash)
@@ -108,7 +111,7 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
       if (!active.current) return
       const reason = err instanceof ApiError ? err.code : ''
       if (reason === 'INVALID_RESET_CODE') {
-        setError('Код неверен или больше не действует. Проверьте код или запросите новый.')
+        setError('errors.code')
         setCode('')
         firstField.current?.focus()
       } else if (reason === 'INVALID_RESET_TOKEN') {
@@ -117,11 +120,11 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
         setConfirmation('')
         previousEmail.current = ''
         setStep(profileEmail ? 'code' : 'email')
-        setError('Время восстановления истекло. Запросите новый код.')
+        setError('errors.resetExpired')
       } else if (reason === 'TOO_MANY_REQUESTS') {
-        setError('Слишком много запросов. Попробуйте через минуту.')
+        setError('errors.rateLimit')
       } else {
-        setError('Не удалось выполнить запрос. Попробуйте ещё раз.')
+        setError('errors.request')
       }
     } finally {
       pending.current = false
@@ -131,17 +134,17 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
 
   return (
     <>
-      {profileEmail ? <h2>{titles[step]}</h2> : <h1>{titles[step]}</h1>}
+      {profileEmail ? <h2>{t(titles[step])}</h2> : <h1>{t(titles[step])}</h1>}
       {step === 'code' && <p className="auth-subtitle">{profileEmail ? email.replace(/^(.).*@/, '$1***@') : email}</p>}
       <form className="auth-form" onSubmit={submit} noValidate>
         {step === 'email' && (
-          <AuthField ref={firstField} name="email" label="Email" icon={<MailIcon />} type="email"
+          <AuthField ref={firstField} name="email" label={t('auth.email')} icon={<MailIcon />} type="email"
             autoComplete="email" maxLength={255} value={email} disabled={busy}
             onChange={(event) => { setEmail(event.target.value); setError('') }} />
         )}
         {step === 'code' && (
           <div className="reset-code">
-            <label htmlFor="reset-code" className="visually-hidden">Шестизначный код из письма</label>
+            <label htmlFor="reset-code" className="visually-hidden">{t('reset.codeLabel')}</label>
             <input id="reset-code" ref={firstField} type="text" inputMode="numeric" autoComplete="one-time-code"
               value={code} readOnly={busy} onChange={(event) => {
                 setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))
@@ -156,27 +159,27 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
         )}
         {step === 'password' && (
           <>
-            <AuthField ref={firstField} name="password" type="password" label="Новый пароль" icon={<LockIcon />}
+            <AuthField ref={firstField} name="password" type="password" label={t('reset.password')} icon={<LockIcon />}
               autoComplete="new-password" value={password} disabled={busy}
               onChange={(event) => { setPassword(event.target.value); setError('') }} />
-            <AuthField name="confirmation" type="password" label="Подтвердите пароль" icon={<LockIcon />}
+            <AuthField name="confirmation" type="password" label={t('reset.confirm')} icon={<LockIcon />}
               autoComplete="new-password" value={confirmation} disabled={busy}
               onChange={(event) => { setConfirmation(event.target.value); setError('') }} />
           </>
         )}
-        {error && <div role="alert" className="auth-alert">{error}</div>}
+        {error && <div role="alert" className="auth-alert">{t(error)}</div>}
         <button className="auth-submit" type="submit" disabled={busy} aria-busy={busy}>
           {busy && <span className="auth-spinner" aria-hidden="true" />}
-          {actions[step]}
+          {t(actions[step])}
         </button>
         {step === 'code' && (
           <div className="reset-actions">
             <button type="button" disabled={busy || remaining > 0} onClick={() => void submit(undefined, true)}>
-              Отправить код повторно{remaining > 0 && ` (${remaining} с)`}
+              {remaining > 0 ? t('reset.countdown', { seconds: remaining }) : t('reset.resend')}
             </button>
             {!profileEmail && (
               <button type="button" disabled={busy} onClick={() => { setStep('email'); setError(''); setCode('') }}>
-                Изменить email
+                {t('reset.changeEmail')}
               </button>
             )}
           </div>

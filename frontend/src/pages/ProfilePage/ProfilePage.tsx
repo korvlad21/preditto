@@ -1,3 +1,6 @@
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
+import { formatDate } from '../../i18n/format.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { requestResetCode } from '../../api/auth.ts'
@@ -9,27 +12,17 @@ import UserAvatar from '../../components/UserAvatar/UserAvatar.tsx'
 import type { User } from '../../types/user.ts'
 import './ProfilePage.css'
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
-
-function formatDate(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date)
-}
-
 function FavoriteTeam({ team }: { team: User['favoriteTeam'] }) {
+  const { t } = useTranslation()
   // undefined: the teams directory failed to load; omit the row rather than mislead.
   if (team === undefined) return null
 
   if (team === null) {
     return (
       <p className="profile-team profile-team--empty">
-        Любимая команда: не выбрана{' '}
+        {t('profile.noFavorite')}{' '}
         <Link to="/profile/edit" className="profile-link">
-          Выбрать
+          {t('common.select')}
         </Link>
       </p>
     )
@@ -39,7 +32,7 @@ function FavoriteTeam({ team }: { team: User['favoriteTeam'] }) {
     <div className="profile-team">
       <TeamLogo src={team.logoUrl} name={team.name} size={52} />
       <div className="profile-team__text">
-        <span className="profile-team__label">Любимая команда</span>
+        <span className="profile-team__label">{t('profile.favorite')}</span>
         <span className="profile-team__name">{team.name}</span>
       </div>
     </div>
@@ -47,8 +40,9 @@ function FavoriteTeam({ team }: { team: User['favoriteTeam'] }) {
 }
 
 function ProfileDetails({ user }: { user: User }) {
+  const { t, i18n } = useTranslation()
   const name = displayName(user)
-  const registered = formatDate(user.createdAt)
+  const registered = formatDate(user.createdAt, i18n.language)
 
   return (
     <div className="profile-card__body">
@@ -60,7 +54,7 @@ function ProfileDetails({ user }: { user: User }) {
           <p className="profile-info__date">
             <CalendarIcon />
             <span>
-              Дата регистрации: <time dateTime={user.createdAt}>{registered}</time>
+              {t('profile.joined')} <time dateTime={user.createdAt}>{registered}</time>
             </span>
           </p>
         )}
@@ -84,6 +78,7 @@ function ProfileSkeleton() {
 }
 
 function ProfilePage() {
+  const { t } = useTranslation()
   const { state, reload } = useCurrentUser()
   const navigate = useNavigate()
   const location = useLocation()
@@ -94,7 +89,7 @@ function ProfilePage() {
     return () => window.clearTimeout(timer)
   }, [passwordChanged, navigate])
   const [sending, setSending] = useState(false)
-  const [sendError, setSendError] = useState('')
+  const [sendError, setSendError] = useState<ParseKeys | ''>('')
   const active = useRef(true)
   useEffect(() => {
     active.current = true
@@ -116,8 +111,8 @@ function ProfilePage() {
       if (active.current) {
         setSending(false)
         setSendError(error instanceof ApiError && error.status === 429
-          ? 'Слишком много запросов. Попробуйте через минуту.'
-          : 'Не удалось запросить код. Попробуйте ещё раз.')
+          ? 'errors.rateLimit'
+          : 'errors.requestCode')
       }
     }
   }
@@ -129,36 +124,36 @@ function ProfilePage() {
       aria-busy={state.status === 'loading'}
     >
       <div className="ui-section-head">
-        <h1 id="profile-title">Профиль</h1>
+        <h1 id="profile-title">{t('profile.title')}</h1>
         <div className="profile-card__actions">
           <Link to="/profile/edit" className="ui-button-outline">
             <PencilIcon />
-            Изменить профиль
+            {t('profile.edit')}
           </Link>
           <button type="button" className="ui-button-outline" onClick={startPasswordChange}
             disabled={sending || state.status !== 'ready'} aria-busy={sending}>
             <LockIcon />
-            {sending ? 'Запрашиваем код…' : 'Сменить пароль'}
+            {sending ? t('reset.sending') : t('reset.change')}
           </button>
         </div>
       </div>
 
-      {passwordChanged && <div className="ui-toast" role="status">Пароль успешно изменён</div>}
-      {sendError && <p className="ui-alert" role="alert">{sendError}</p>}
+      {passwordChanged && <div className="ui-toast" role="status">{t('auth.changed')}</div>}
+      {sendError && <p className="ui-alert" role="alert">{t(sendError)}</p>}
       {state.status === 'ready' && <ProfileDetails user={state.user} />}
       {state.status === 'loading' && (
         <>
           <span className="visually-hidden" role="status">
-            Загружаем профиль…
+            {t('profile.loading')}
           </span>
           <ProfileSkeleton />
         </>
       )}
       {state.status === 'error' && (
         <div className="ui-alert" role="alert">
-          Не удалось загрузить профиль
+          {t('errors.profileLoad')}
           <button type="button" className="ui-button-outline" onClick={reload}>
-            Повторить
+            {t('common.retry')}
           </button>
         </div>
       )}

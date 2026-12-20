@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client.ts'
@@ -13,15 +15,15 @@ import './ProfileEditPage.css'
 
 type Field = 'firstName' | 'lastName' | 'email'
 type FormValues = Record<Field, string>
-type FieldErrors = Partial<Record<Field, string>>
+type FieldErrors = Partial<Record<Field, ParseKeys>>
 type TeamSummary = Pick<Team, 'id' | 'name' | 'logo_url'>
 
 const FIELD_ORDER: Field[] = ['firstName', 'lastName', 'email']
 
-const FIELDS: Record<Field, { label: string; type: string; autoComplete: string; maxLength: number }> = {
-  firstName: { label: 'Имя', type: 'text', autoComplete: 'given-name', maxLength: 100 },
-  lastName: { label: 'Фамилия', type: 'text', autoComplete: 'family-name', maxLength: 100 },
-  email: { label: 'Email', type: 'email', autoComplete: 'email', maxLength: 255 },
+const FIELDS: Record<Field, { label: ParseKeys; type: string; autoComplete: string; maxLength: number }> = {
+  firstName: { label: 'profile.firstName', type: 'text', autoComplete: 'given-name', maxLength: 100 },
+  lastName: { label: 'profile.lastName', type: 'text', autoComplete: 'family-name', maxLength: 100 },
+  email: { label: 'auth.email', type: 'email', autoComplete: 'email', maxLength: 255 },
 }
 
 function validate(values: FormValues): FieldErrors {
@@ -29,15 +31,16 @@ function validate(values: FormValues): FieldErrors {
   const invalidEmail = emailError(values.email)
   if (invalidEmail) errors.email = invalidEmail
   for (const name of FIELD_ORDER) {
-    if (values[name].includes('\0')) errors[name] = 'Недопустимый символ'
+    if (values[name].includes('\0')) errors[name] = 'validation.invalidCharacter'
     else if ([...values[name]].length > FIELDS[name].maxLength) {
-      errors[name] = `Не более ${FIELDS[name].maxLength} символов`
+      errors[name] = 'validation.maxLength'
     }
   }
   return errors
 }
 
 function ProfileEditForm({ user }: { user: User }) {
+  const { t } = useTranslation()
   const { reload: reloadUser, saveProfile } = useCurrentUser()
   const navigate = useNavigate()
   const initialValues: FormValues = {
@@ -57,7 +60,7 @@ function ProfileEditForm({ user }: { user: User }) {
   )
   const [isPickerOpen, setIsPickerOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<ParseKeys | ''>('')
   const inputRefs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
 
   const isDirty =
@@ -106,20 +109,20 @@ function ProfileEditForm({ user }: { user: User }) {
       if (error instanceof ApiError && error.status === 401) {
         reloadUser()
       } else if (code === 'EMAIL_ALREADY_EXISTS') {
-        setErrors({ email: 'Этот email уже зарегистрирован' })
+        setErrors({ email: 'errors.emailTaken' })
         requestAnimationFrame(() => inputRefs.current.email?.focus())
       } else if (code === 'FAVORITE_TEAM_NOT_FOUND') {
-        setNotice('Выбранная команда не найдена. Выберите другую или уберите команду.')
+        setNotice('errors.profileTeam')
       } else if (code === 'FORBIDDEN') {
-        setNotice('Можно редактировать только свой профиль.')
+        setNotice('errors.ownerOnly')
       } else if (code === 'USER_NOT_FOUND') {
-        setNotice('Профиль не найден.')
+        setNotice('errors.profileMissing')
       } else if (error instanceof ApiError && error.status === 413) {
-        setNotice('Файл слишком большой. Выберите изображение до 5 МБ.')
+        setNotice('errors.uploadSize')
       } else if (code === 'INVALID_REQUEST') {
-        setNotice(avatar ? 'Проверьте данные профиля и формат изображения.' : 'Проверьте данные профиля.')
+        setNotice(avatar ? 'errors.profileImage' : 'errors.profileInvalid')
       } else {
-        setNotice('Не удалось сохранить профиль. Попробуйте ещё раз.')
+        setNotice('errors.profileSave')
       }
       return
     }
@@ -130,9 +133,8 @@ function ProfileEditForm({ user }: { user: User }) {
     <>
       <form className="profile-edit__form" onSubmit={handleSubmit} noValidate>
         <div className="profile-edit__avatar" inert={isSubmitting}>
-          {/* The upload tile names itself ("Загрузить/Заменить аватарку"). */}
           <span className="profile-edit__label" aria-hidden="true">
-            Аватар
+            {t('profile.avatar')}
           </span>
           <AvatarUpload
             mode="profile"
@@ -152,7 +154,7 @@ function ProfileEditForm({ user }: { user: User }) {
             return (
               <div className="profile-edit__field" key={name}>
                 <label htmlFor={name} className="profile-edit__label">
-                  {config.label}
+                  {t(config.label)}
                 </label>
                 <input
                   ref={(element) => {
@@ -173,7 +175,7 @@ function ProfileEditForm({ user }: { user: User }) {
                 />
                 {errors[name] && (
                   <p className="form-error" id={errorId}>
-                    {errors[name]}
+                    {t(errors[name], { limit: config.maxLength })}
                   </p>
                 )}
               </div>
@@ -182,7 +184,7 @@ function ProfileEditForm({ user }: { user: User }) {
 
           <div className="profile-edit__field">
             <label htmlFor="login" className="profile-edit__label">
-              Логин
+              {t('auth.username')}
             </label>
             <input
               id="login"
@@ -192,17 +194,17 @@ function ProfileEditForm({ user }: { user: User }) {
               aria-describedby="login-hint"
             />
             <p className="profile-edit__hint" id="login-hint">
-              Логин изменить нельзя
+              {t('profile.usernameHint')}
             </p>
           </div>
 
           <div className="profile-edit__field profile-edit__field--wide">
-            <span className="profile-edit__label">Любимая команда</span>
+            <span className="profile-edit__label">{t('profile.favorite')}</span>
             <div className="profile-edit__team" inert={isSubmitting}>
               <FavoriteTeamButton team={team} onClick={() => setIsPickerOpen(true)} />
               {team && (
                 <button type="button" className="profile-edit__clear" onClick={() => chooseTeam(null)}>
-                  Убрать
+                  {t('common.remove')}
                 </button>
               )}
             </div>
@@ -211,13 +213,13 @@ function ProfileEditForm({ user }: { user: User }) {
 
         {notice && (
           <div className="ui-alert profile-edit__notice" role="alert">
-            {notice}
+            {t(notice)}
           </div>
         )}
 
         <div className="profile-edit__actions">
           <Link to="/profile" className="ui-button-outline profile-edit__cancel" inert={isSubmitting}>
-            Отмена
+            {t('common.cancel')}
           </Link>
           <button
             type="submit"
@@ -226,7 +228,7 @@ function ProfileEditForm({ user }: { user: User }) {
             aria-busy={isSubmitting || undefined}
           >
             {isSubmitting && <span className="ui-spinner" aria-hidden="true" />}
-            {isSubmitting ? 'Сохраняем…' : 'Сохранить'}
+            {isSubmitting ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </form>
@@ -242,6 +244,7 @@ function ProfileEditForm({ user }: { user: User }) {
 }
 
 function ProfileEditPage() {
+  const { t } = useTranslation()
   const { state, reload } = useCurrentUser()
 
   return (
@@ -251,17 +254,17 @@ function ProfileEditPage() {
       aria-busy={state.status === 'loading'}
     >
       <div className="ui-section-head">
-        <h1 id="profile-edit-title">Редактирование профиля</h1>
+        <h1 id="profile-edit-title">{t('profile.editTitle')}</h1>
       </div>
 
       {/* Keyed by user so the form re-initializes if another user signs in. */}
       {state.status === 'ready' && <ProfileEditForm key={state.user.id} user={state.user} />}
-      {state.status === 'loading' && <p className="profile-edit__status">Загружаем профиль…</p>}
+      {state.status === 'loading' && <p className="profile-edit__status">{t('profile.loading')}</p>}
       {state.status === 'error' && (
         <div className="ui-alert" role="alert">
-          Не удалось загрузить профиль
+          {t('errors.profileLoad')}
           <button type="button" className="ui-button-outline" onClick={reload}>
-            Повторить
+            {t('common.retry')}
           </button>
         </div>
       )}

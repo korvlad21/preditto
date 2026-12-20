@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   useEffect,
   useId,
@@ -22,25 +24,26 @@ type AvatarUploadProps = {
   initialUrl?: string | null
 }
 
-async function checkImage(url: string) {
+async function checkImage(url: string): Promise<ParseKeys | ''> {
   try {
     const image = new Image()
     image.src = url
     await image.decode()
     if (image.naturalWidth > 4096 || image.naturalHeight > 4096) {
-      return 'Максимальный размер изображения — 4096 × 4096 пикселей'
+      return 'avatar.dimensions'
     }
     return ''
   } catch {
-    return 'Не удалось открыть изображение. Выберите другой файл.'
+    return 'avatar.read'
   }
 }
 
 function AvatarUpload({ mode = 'preview', onChecking, onChange, initialUrl = null }: AvatarUploadProps) {
+  const { t } = useTranslation()
   const acceptedTypes = mode === 'profile' ? PROFILE_TYPES : PREVIEW_TYPES
   const selection = useRef(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(initialUrl)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<ParseKeys | ''>('')
   const [isDragOver, setIsDragOver] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const tileRef = useRef<HTMLDivElement>(null)
@@ -65,8 +68,8 @@ function AvatarUpload({ mode = 'preview', onChecking, onChange, initialUrl = nul
     const id = ++selection.current
     if (!acceptedTypes.includes(file.type) || file.size > MAX_SIZE) {
       onChecking?.(false)
-      const formats = mode === 'profile' ? 'PNG и JPEG' : 'PNG, JPEG и WebP'
-      setError(file.size > MAX_SIZE ? 'Файл больше 5 МБ' : `Поддерживаются ${formats}`)
+      const formats = mode === 'profile' ? 'avatar.formats' : 'avatar.previewFormats'
+      setError(file.size > MAX_SIZE ? 'avatar.size' : formats)
       return
     }
     setError('')
@@ -133,7 +136,7 @@ function AvatarUpload({ mode = 'preview', onChecking, onChange, initialUrl = nul
           className={tileClassName}
           role="button"
           tabIndex={0}
-          aria-label={previewUrl ? 'Заменить аватарку' : 'Загрузить аватарку'}
+          aria-label={previewUrl ? t('avatar.replace') : t('avatar.upload')}
           aria-describedby={error ? errorId : undefined}
           onClick={openPicker}
           onKeyDown={handleKeyDown}
@@ -160,9 +163,9 @@ function AvatarUpload({ mode = 'preview', onChecking, onChange, initialUrl = nul
                   <PlusIcon />
                 </span>
               </span>
-              <span className="avatar-upload__title">Загрузить аватарку</span>
+              <span className="avatar-upload__title">{t('avatar.upload')}</span>
               <span className="avatar-upload__hint">
-                Перетащите файл сюда или <span>выберите</span>
+                <Trans t={t} i18nKey="avatar.hint" components={{ browse: <span /> }} />
               </span>
             </>
           )}
@@ -171,7 +174,7 @@ function AvatarUpload({ mode = 'preview', onChecking, onChange, initialUrl = nul
           <button
             type="button"
             className="avatar-upload__remove"
-            aria-label="Удалить аватар"
+            aria-label={t('avatar.remove')}
             onClick={handleRemove}
           >
             <CloseIcon />
@@ -192,7 +195,7 @@ function AvatarUpload({ mode = 'preview', onChecking, onChange, initialUrl = nul
       />
       {error && (
         <p className="form-error" id={errorId} role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

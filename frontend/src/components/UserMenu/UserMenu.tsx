@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { displayName, isAdmin, useCurrentUser } from '../../auth/currentUser.ts'
@@ -6,14 +8,15 @@ import UserAvatar from '../UserAvatar/UserAvatar.tsx'
 import './UserMenu.css'
 
 type MenuAction = 'register' | 'logout'
-type MenuItem = { action: MenuAction; label: string; icon: ReactNode }
+type MenuItem = { action: MenuAction; label: ParseKeys; icon: ReactNode }
 
-const REGISTER_ITEM: MenuItem = { action: 'register', label: 'Регистрация пользователя', icon: <UserIcon /> }
-const LOGOUT_ITEM: MenuItem = { action: 'logout', label: 'Выйти', icon: <LogoutIcon /> }
+const REGISTER_ITEM: MenuItem = { action: 'register', label: 'nav.register', icon: <UserIcon /> }
+const LOGOUT_ITEM: MenuItem = { action: 'logout', label: 'nav.logout', icon: <LogoutIcon /> }
 
 // Menu button pattern (WAI-ARIA APG): arrows move between items, Esc closes and returns
 // focus to the button, Tab/outside click/selection close the menu.
 function UserMenu() {
+  const { t } = useTranslation()
   const { state, signOut } = useCurrentUser()
   const navigate = useNavigate()
   const menuId = useId()
@@ -41,7 +44,7 @@ function UserMenu() {
   if (state.status === 'guest') {
     return (
       <Link to="/login" className="user-menu__button user-menu__button--login">
-        Войти
+        {t('auth.signIn')}
       </Link>
     )
   }
@@ -51,7 +54,7 @@ function UserMenu() {
   }
 
   const user = state.status === 'ready' ? state.user : null
-  const name = user ? displayName(user) : 'Аккаунт'
+  const name = user ? displayName(user) : t('nav.account')
   // Registration is admin-only (roles from user_roles via get_user_info).
   const menuItems = user && isAdmin(user) ? [REGISTER_ITEM, LOGOUT_ITEM] : [LOGOUT_ITEM]
 
@@ -129,7 +132,7 @@ function UserMenu() {
         <UserAvatar src={user?.avatarUrl} alt="" size={40} />
         <span className="user-menu__name">{name}</span>
         {/* Keeps the button named when the visible name is hidden on narrow screens. */}
-        <span className="visually-hidden">, меню пользователя</span>
+        <span className="visually-hidden">, {t('nav.menu')}</span>
         <ChevronDownIcon className="user-menu__chevron" />
       </button>
 
@@ -138,11 +141,11 @@ function UserMenu() {
           id={menuId}
           className="user-menu__list ui-panel"
           role="menu"
-          aria-label="Меню пользователя"
+          aria-label={t('nav.menu')}
           onKeyDown={handleMenuKeyDown}
         >
           {menuItems.map((item, index) => (
-            <li role="none" key={item.label}>
+            <li role="none" key={item.action}>
               <button
                 ref={(element) => {
                   itemRefs.current[index] = element
@@ -154,7 +157,7 @@ function UserMenu() {
                 onClick={() => handleSelect(item.action)}
               >
                 {item.icon}
-                {item.label}
+                {t(item.label)}
               </button>
             </li>
           ))}

@@ -4,6 +4,7 @@ Select documentation by the behavior being changed, not only by the directory na
 
 | Task triggers | Module | Related context |
 | --- | --- | --- |
+| Frontend language selection, UI translations, localized errors, dates and currency | [Localization](localization.md) | Shared React layouts, client validation and API display values |
 | Register/login, password recovery codes and reset tokens, JWT, refresh/logout, sessions | [Auth](auth.md) | Users for transactional account/profile/role writes |
 | SMTP sending, mail settings, TLS, MIME, explicit test email | [Email sending](email.md) | Shared configuration and Compose; independent of auth/user persistence |
 | Account/profile storage, get_user_info/update_user, avatars, CurrentUser/LoadUser, role assignments | [Users](users.md) | Auth for identity; teams for favorites; tournaments for selection |

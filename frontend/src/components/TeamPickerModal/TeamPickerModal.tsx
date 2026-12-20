@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   useEffect,
   useId,
@@ -9,7 +10,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { getAllCountries, getAllTeams } from '../../api/teams.ts'
-import { COUNTRY_LABELS_RU, COUNTRY_PRIORITY } from '../../data/countries.ts'
+import { COUNTRY_PRIORITY } from '../../data/countries.ts'
 import type { Country, Team } from '../../types/team.ts'
 import { CheckIcon, CloseIcon, SearchIcon, ShieldStarIcon } from '../Icons/Icons.tsx'
 import TeamLogo from '../TeamLogo/TeamLogo.tsx'
@@ -39,14 +40,6 @@ function normalize(value: string) {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 }
 
-function countryLabel(code: string, countries: Country[]) {
-  return (
-    COUNTRY_LABELS_RU[code] ??
-    countries.find((country) => country.short_name === code)?.name ??
-    code
-  )
-}
-
 function priority(code: string) {
   const index = COUNTRY_PRIORITY.indexOf(code)
   return index === -1 ? COUNTRY_PRIORITY.length : index
@@ -63,6 +56,7 @@ function TeamPickerDialog({
   onClose,
   beside = false,
 }: Omit<TeamPickerModalProps, 'open'>) {
+  const { t, i18n } = useTranslation()
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState('')
@@ -102,16 +96,19 @@ function TeamPickerDialog({
   }, [])
 
   const teams = useMemo(() => (load.status === 'ready' ? load.teams : []), [load])
-  const countries = load.status === 'ready' ? load.countries : []
+  const countryNames = useMemo(() => {
+    const countries = load.status === 'ready' ? load.countries : []
+    return new Map(countries.map(({ short_name, name }) => [short_name, name]))
+  }, [load])
 
   const countryCodes = useMemo(
     () =>
       [...new Set(teams.map((team) => team.country))].sort(
         (a, b) =>
           priority(a) - priority(b) ||
-          (COUNTRY_LABELS_RU[a] ?? a).localeCompare(COUNTRY_LABELS_RU[b] ?? b, 'ru'),
+          (countryNames.get(a) ?? a).localeCompare(countryNames.get(b) ?? b, i18n.language),
       ),
-    [teams],
+    [teams, countryNames, i18n.language],
   )
 
   const visibleTeams = useMemo(() => {
@@ -183,7 +180,7 @@ function TeamPickerDialog({
         <button
           type="button"
           className="team-picker__close"
-          aria-label="Закрыть"
+          aria-label={t('common.close')}
           onClick={onClose}
         >
           <CloseIcon />
@@ -193,9 +190,9 @@ function TeamPickerDialog({
           <span className="team-picker__emblem" aria-hidden="true">
             <ShieldStarIcon />
           </span>
-          <h2 id={titleId}>Выберите любимую команду</h2>
+          <h2 id={titleId}>{t('teams.title')}</h2>
           <p id={subtitleId}>
-            Поддерживайте любимую команду и получайте персональные рекомендации
+            {t('teams.subtitle')}
           </p>
         </header>
 
@@ -205,8 +202,8 @@ function TeamPickerDialog({
             ref={searchRef}
             className="auth-input"
             type="search"
-            placeholder="Поиск команды…"
-            aria-label="Поиск команды"
+            placeholder={t('teams.placeholder')}
+            aria-label={t('teams.search')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -214,7 +211,7 @@ function TeamPickerDialog({
             <button
               type="button"
               className="team-picker__clear"
-              aria-label="Очистить поиск"
+              aria-label={t('teams.clear')}
               onClick={() => {
                 setQuery('')
                 searchRef.current?.focus()
@@ -226,7 +223,7 @@ function TeamPickerDialog({
         </div>
 
         {countryCodes.length > 0 && (
-          <div className="team-picker__chips" role="group" aria-label="Страна">
+          <div className="team-picker__chips" role="group" aria-label={t('teams.country')}>
             {[ALL, ...countryCodes].map((code) => (
               <button
                 key={code}
@@ -235,7 +232,7 @@ function TeamPickerDialog({
                 aria-pressed={country === code}
                 onClick={() => setCountry(code)}
               >
-                {code === ALL ? 'Все' : countryLabel(code, countries)}
+                {code === ALL ? t('common.all') : countryNames.get(code) ?? code}
               </button>
             ))}
           </div>
@@ -243,18 +240,18 @@ function TeamPickerDialog({
 
         <div className="team-picker__body">
           {load.status === 'loading' && (
-            <p className="team-picker__status">Загрузка команд…</p>
+            <p className="team-picker__status">{t('teams.loading')}</p>
           )}
           {load.status === 'error' && (
             <div className="team-picker__status" role="alert">
-              <p>Не удалось загрузить команды</p>
+              <p>{t('errors.teams')}</p>
               <button type="button" className="team-picker__retry" onClick={retry}>
-                Повторить
+                {t('common.retry')}
               </button>
             </div>
           )}
           {load.status === 'ready' && visibleTeams.length === 0 && (
-            <p className="team-picker__status">Ничего не найдено</p>
+            <p className="team-picker__status">{t('teams.empty')}</p>
           )}
           {visibleTeams.length > 0 && (
             <div className="team-picker__grid">
@@ -285,7 +282,7 @@ function TeamPickerDialog({
           disabled={!teams.some((team) => team.id === draftId)}
           onClick={handleConfirm}
         >
-          Выбрать
+          {t('common.select')}
         </button>
       </div>
     </div>

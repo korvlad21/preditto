@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { Ref } from 'react'
 import type { Team } from '../../types/team.ts'
 import { ChevronRightIcon, ShieldStarIcon } from '../Icons/Icons.tsx'
@@ -12,6 +13,7 @@ type FavoriteTeamButtonProps = {
 }
 
 function FavoriteTeamButton({ team, onClick, ref }: FavoriteTeamButtonProps) {
+  const { t } = useTranslation()
   return (
     <button
       ref={ref}
@@ -27,10 +29,10 @@ function FavoriteTeamButton({ team, onClick, ref }: FavoriteTeamButtonProps) {
       )}
       <span className="favorite-team-button__text">
         <span className="favorite-team-button__title">
-          {team ? team.name : 'Выбрать любимую команду'}
+          {team ? team.name : t('teams.choose')}
         </span>
         <span className="favorite-team-button__hint">
-          {team ? 'Изменить' : 'Необязательно'}
+          {team ? t('common.edit') : t('common.optional')}
         </span>
       </span>
       <ChevronRightIcon className="favorite-team-button__chevron" />

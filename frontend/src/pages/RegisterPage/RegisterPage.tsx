@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { register } from '../../api/auth.ts'
@@ -20,7 +22,7 @@ import './RegisterPage.css'
 
 type Field = 'login' | 'lastName' | 'firstName' | 'email' | 'password' | 'confirmPassword'
 type FormValues = Record<Field, string>
-type FieldErrors = Partial<Record<Field, string>>
+type FieldErrors = Partial<Record<Field, ParseKeys>>
 
 // Order defines both rendering and focus after a failed submit.
 const FIELD_ORDER: Field[] = ['login', 'lastName', 'firstName', 'email', 'password', 'confirmPassword']
@@ -44,21 +46,21 @@ function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {}
 
   if (values.login === '') {
-    errors.login = 'Введите логин'
+    errors.login = 'validation.usernameRequired'
   } else if (!USERNAME_PATTERN.test(values.login)) {
-    errors.login = 'Логин: 3–50 символов, латиница, цифры, . _ -'
+    errors.login = 'validation.usernameInvalid'
   }
 
   if (values.lastName.trim() === '') {
-    errors.lastName = 'Введите фамилию'
+    errors.lastName = 'validation.lastName'
   } else if (values.lastName.length > 100) {
-    errors.lastName = 'Не более 100 символов'
+    errors.lastName = 'validation.maxLength'
   }
 
   if (values.firstName.trim() === '') {
-    errors.firstName = 'Введите имя'
+    errors.firstName = 'validation.firstName'
   } else if (values.firstName.length > 100) {
-    errors.firstName = 'Не более 100 символов'
+    errors.firstName = 'validation.maxLength'
   }
 
   const invalidEmail = emailError(values.email)
@@ -67,7 +69,7 @@ function validate(values: FormValues): FieldErrors {
 }
 
 type FieldConfig = {
-  label: string
+  label: ParseKeys
   icon: ReactNode
   type?: string
   autoComplete: string
@@ -75,19 +77,20 @@ type FieldConfig = {
 }
 
 const FIELDS: Record<Field, FieldConfig> = {
-  login: { label: 'Логин', icon: <UserIcon />, autoComplete: 'username', maxLength: 50 },
-  lastName: { label: 'Фамилия', icon: <UserIcon />, autoComplete: 'family-name', maxLength: 100 },
-  firstName: { label: 'Имя', icon: <UserIcon />, autoComplete: 'given-name', maxLength: 100 },
-  email: { label: 'Email почта', icon: <MailIcon />, type: 'email', autoComplete: 'email', maxLength: 255 },
-  password: { label: 'Пароль', icon: <LockIcon />, autoComplete: 'new-password', maxLength: 72 },
-  confirmPassword: { label: 'Повторите пароль', icon: <LockIcon />, autoComplete: 'new-password', maxLength: 72 },
+  login: { label: 'auth.username', icon: <UserIcon />, autoComplete: 'username', maxLength: 50 },
+  lastName: { label: 'profile.lastName', icon: <UserIcon />, autoComplete: 'family-name', maxLength: 100 },
+  firstName: { label: 'profile.firstName', icon: <UserIcon />, autoComplete: 'given-name', maxLength: 100 },
+  email: { label: 'auth.email', icon: <MailIcon />, type: 'email', autoComplete: 'email', maxLength: 255 },
+  password: { label: 'auth.password', icon: <LockIcon />, autoComplete: 'new-password', maxLength: 72 },
+  confirmPassword: { label: 'auth.repeat', icon: <LockIcon />, autoComplete: 'new-password', maxLength: 72 },
 }
 
 function RegisterPage() {
+  const { t } = useTranslation()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [serverError, setServerError] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
+  const [serverError, setServerError] = useState<ParseKeys | ''>('')
+  const [registeredLogin, setRegisteredLogin] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [avatar, setAvatar] = useState<File | null>(null)
   const [team, setTeam] = useState<Team | null>(null)
@@ -105,7 +108,7 @@ function RegisterPage() {
     setValues((prev) => ({ ...prev, [name]: event.target.value }))
     setErrors((prev) => ({ ...prev, [name]: undefined }))
     setServerError('')
-    setSuccessMessage('')
+    setRegisteredLogin('')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -120,7 +123,7 @@ function RegisterPage() {
     }
 
     setIsSubmitting(true)
-    setSuccessMessage('')
+    setRegisteredLogin('')
     try {
       // An admin registers the account; its returned tokens are not stored.
       await register({ ...values, favoriteTeamId: team?.id ?? null, avatar })
@@ -130,26 +133,26 @@ function RegisterPage() {
       if (code === 'USERNAME_ALREADY_EXISTS' || code === 'EMAIL_ALREADY_EXISTS') {
         const conflict: FieldErrors =
           code === 'USERNAME_ALREADY_EXISTS'
-            ? { login: 'Этот логин уже занят' }
-            : { email: 'Этот email уже зарегистрирован' }
+            ? { login: 'errors.usernameTaken' }
+            : { email: 'errors.emailTaken' }
         setErrors(conflict)
         focusFirstError(conflict)
       } else if (code === 'FAVORITE_TEAM_NOT_FOUND') {
         setTeam(null)
-        setServerError('Выбранная команда не найдена, выберите другую')
+        setServerError('errors.teamMissing')
       } else if (code === 'INVALID_REQUEST') {
-        setServerError('Проверьте введённые данные')
+        setServerError('errors.invalid')
       } else if (code === 'FORBIDDEN') {
-        setServerError('Регистрировать пользователей может только администратор')
+        setServerError('errors.adminOnly')
       } else if (code === 'UNAUTHORIZED') {
-        setServerError('Сессия истекла. Войдите снова')
+        setServerError('errors.expired')
       } else {
-        setServerError('Не удалось зарегистрировать пользователя. Попробуйте ещё раз')
+        setServerError('errors.register')
       }
       return
     }
     // Ready for the next account: clear the form, team and avatar.
-    setSuccessMessage(`Пользователь ${values.login} зарегистрирован`)
+    setRegisteredLogin(values.login)
     setValues({ login: '', lastName: '', firstName: '', email: '', password: '', confirmPassword: '' })
     setTeam(null)
     setAvatar(null)
@@ -163,8 +166,8 @@ function RegisterPage() {
     >
       <div className="auth-card auth-card--register">
         <BrandLogo size="sm" />
-        <h1>Регистрация</h1>
-        <p className="auth-subtitle">Создание аккаунта нового участника</p>
+        <h1>{t('register.title')}</h1>
+        <p className="auth-subtitle">{t('register.subtitle')}</p>
 
         <div className="register-extras">
           <AvatarUpload key={formKey} onChange={setAvatar} />
@@ -176,21 +179,29 @@ function RegisterPage() {
             const config = FIELDS[name]
             const isPassword = name === 'password' || name === 'confirmPassword'
             return (
-              <AuthField key={name} {...config} name={name} type={isPassword ? 'password' : config.type}
+              <AuthField
+                key={name}
+                {...config}
+                label={t(config.label)}
+                name={name}
+                type={isPassword ? 'password' : config.type}
                 ref={(element) => { inputRefs.current[name] = element }}
-                value={values[name]} error={errors[name]} onChange={handleChange} />
+                value={values[name]}
+                error={errors[name] && t(errors[name], { limit: config.maxLength })}
+                onChange={handleChange}
+              />
             )
           })}
 
-          {successMessage && (
+          {registeredLogin && (
             <div className="auth-alert auth-alert--success" role="status">
-              {successMessage}
+              {t('register.success', { login: registeredLogin })}
             </div>
           )}
 
           {serverError && (
             <div className="auth-alert" role="alert">
-              {serverError}
+              {t(serverError)}
             </div>
           )}
 
@@ -203,11 +214,11 @@ function RegisterPage() {
             {isSubmitting ? (
               <>
                 <span className="auth-spinner" aria-hidden="true" />
-                <span className="auth-loading-text">Регистрируем…</span>
+                <span className="auth-loading-text">{t('register.busy')}</span>
               </>
             ) : (
               <>
-                Зарегистрировать
+                {t('register.submit')}
                 <ArrowRightIcon className="auth-submit__arrow" />
               </>
             )}
@@ -215,7 +226,7 @@ function RegisterPage() {
         </form>
 
         <p className="auth-switch auth-switch--plain">
-          <Link to="/">На главную</Link>
+          <Link to="/">{t('register.home')}</Link>
         </p>
       </div>
 
