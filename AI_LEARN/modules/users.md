@@ -18,6 +18,10 @@ The user handler Swagger annotation reuses UserInfo, including its nullable prof
 
 UserService coordinates database writes with [AvatarStore](../../backend/internal/service/avatar.go), which decodes bounded JPEG/PNG input and writes real JPEG files with UUID v4 names under `frontend/images/users`; SQL stores `/users/<uuid>.jpg`. JSON may retain only the target's stored URL or clear it. Known database failures remove newly written files; uncertain commit outcomes and replaced/cleared files retain them to avoid dangling references. Crash atomicity and unreferenced-file reconciliation remain filesystem/SQL limitations. Compose shares uploads with the frontend; production must persist and serve `/users/`. See the contract for deployment details.
 
+## Frontend profile editing
+
+The protected [profile editor](../../frontend/src/pages/ProfileEditPage/ProfileEditPage.tsx) uses the signed-in user from [CurrentUserProvider](../../frontend/src/auth/CurrentUserProvider.tsx). The form has no target selector, including for admins. [updateProfile](../../frontend/src/api/user.ts) sends the current ID and email plus changed fields through the shared authorized PUT client. It preserves an unchanged avatar or unresolved favorite by omission. The provider applies the returned profile to the header and profile page. See [frontend profile editing](../../frontend/README.md#profile-editing) for upload and preview behavior.
+
 ## Current-user snapshot
 
 `RequireAuth` establishes UserIDKey; `LoadUser` then calls UserService.GetUserInfo once and stores a shared `*model.UserInfo` in Gin context. `UserHandler` reads `middleware.CurrentUser` without another database query. The chain is attached in [main.go](../../backend/cmd/api/main.go) and shared with tournament routes.

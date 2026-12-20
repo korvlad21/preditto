@@ -5,7 +5,7 @@
 // share localStorage. Inside the lock the stored pair is re-read: if another tab already
 // rotated it, the new pair is used without a second refresh.
 
-import { ApiError, apiPost } from './client.ts'
+import { ApiError, apiPost, apiRequest } from './client.ts'
 import { clearTokens, getTokens, replaceTokens, type TokenPair } from './tokens.ts'
 
 const REFRESH_LOCK = 'preditto.auth.refresh'
@@ -70,13 +70,20 @@ function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401
 }
 
-// POST with `Authorization: Bearer <access token>`. On 401 the pair is refreshed once and
-// the request retried. Throws ApiError(401, 'UNAUTHORIZED') when there is no valid session.
-export async function authPost<T>(path: string, body?: unknown): Promise<T> {
+export function authPost<T>(path: string, body?: unknown): Promise<T> {
+  return authRequest<T>('POST', path, body)
+}
+
+export function authPut<T>(path: string, body: unknown): Promise<T> {
+  return authRequest<T>('PUT', path, body)
+}
+
+// On 401 refresh once and retry with the same method and body.
+async function authRequest<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
   const accessToken = await validAccessToken()
   if (!accessToken) throw new ApiError(401, 'UNAUTHORIZED')
 
-  const send = (token: string) => apiPost<T>(path, body, { Authorization: `Bearer ${token}` })
+  const send = (token: string) => apiRequest<T>(method, path, body, { Authorization: `Bearer ${token}` })
   try {
     return await send(accessToken)
   } catch (error) {

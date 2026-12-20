@@ -5,6 +5,10 @@ import { defineConfig, loadEnv } from 'vite'
 export default defineConfig(({ command, mode, isPreview }) => ({
   plugins: [react()],
   publicDir: 'images',
+  // Fall back to the file on disk before Vite's public directory watcher sees a new upload.
+  resolve: command === 'serve' && !isPreview ? {
+    alias: [{ find: /^\/users\/([a-f0-9-]+\.jpg)$/, replacement: '/images/users/$1' }],
+  } : undefined,
   server: command === 'serve' && !isPreview ? {
     proxy: {
       '/api': {

@@ -9,27 +9,36 @@ import {
 import { CloseIcon, PlusIcon, UserIcon } from '../Icons/Icons.tsx'
 import './AvatarUpload.css'
 
-const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const PROFILE_TYPES = ['image/png', 'image/jpeg']
+const PREVIEW_TYPES = [...PROFILE_TYPES, 'image/webp']
 const MAX_SIZE = 5 * 1024 * 1024
 
 type AvatarUploadProps = {
+  mode?: 'profile' | 'preview'
+  onChecking?: (checking: boolean) => void
   // Called with the chosen file, or null when the avatar (new or initial) is removed.
   onChange: (file: File | null) => void
   // Existing avatar shown until it is replaced or removed (profile editing).
   initialUrl?: string | null
 }
 
-function validateFile(file: File) {
-  if (!ACCEPTED_TYPES.includes(file.type)) {
-    return 'Поддерживаются PNG, JPEG и WebP'
+async function checkImage(url: string) {
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    if (image.naturalWidth > 4096 || image.naturalHeight > 4096) {
+      return 'Максимальный размер изображения — 4096 × 4096 пикселей'
+    }
+    return ''
+  } catch {
+    return 'Не удалось открыть изображение. Выберите другой файл.'
   }
-  if (file.size > MAX_SIZE) {
-    return 'Файл больше 5 МБ'
-  }
-  return ''
 }
 
-function AvatarUpload({ onChange, initialUrl = null }: AvatarUploadProps) {
+function AvatarUpload({ mode = 'preview', onChecking, onChange, initialUrl = null }: AvatarUploadProps) {
+  const acceptedTypes = mode === 'profile' ? PROFILE_TYPES : PREVIEW_TYPES
+  const selection = useRef(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(initialUrl)
   const [error, setError] = useState('')
   const [isDragOver, setIsDragOver] = useState(false)
@@ -40,21 +49,44 @@ function AvatarUpload({ onChange, initialUrl = null }: AvatarUploadProps) {
 
   // Revoke the last preview URL on unmount.
   useEffect(() => () => {
+    selection.current++
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
   }, [])
 
-  const replacePreview = (file: File | null) => {
+  const replacePreview = (file: File | null, url: string | null) => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
-    previewUrlRef.current = file ? URL.createObjectURL(file) : null
-    setPreviewUrl(previewUrlRef.current)
+    previewUrlRef.current = url
+    setPreviewUrl(url)
     onChange(file)
   }
 
-  const handleFile = (file: File | undefined) => {
+  const handleFile = async (file: File | undefined) => {
     if (!file) return
-    const message = validateFile(file)
-    setError(message)
-    if (!message) replacePreview(file)
+    const id = ++selection.current
+    if (!acceptedTypes.includes(file.type) || file.size > MAX_SIZE) {
+      onChecking?.(false)
+      const formats = mode === 'profile' ? 'PNG и JPEG' : 'PNG, JPEG и WebP'
+      setError(file.size > MAX_SIZE ? 'Файл больше 5 МБ' : `Поддерживаются ${formats}`)
+      return
+    }
+    setError('')
+    const url = URL.createObjectURL(file)
+    if (mode === 'profile') {
+      onChecking?.(true)
+      const message = await checkImage(url)
+      // Keep the previous preview if validation fails or a newer selection wins.
+      if (selection.current !== id) {
+        URL.revokeObjectURL(url)
+        return
+      }
+      onChecking?.(false)
+      if (message) {
+        URL.revokeObjectURL(url)
+        setError(message)
+        return
+      }
+    }
+    replacePreview(file, url)
   }
 
   const openPicker = () => inputRef.current?.click()
@@ -78,7 +110,9 @@ function AvatarUpload({ onChange, initialUrl = null }: AvatarUploadProps) {
   }
 
   const handleRemove = () => {
-    replacePreview(null)
+    selection.current++
+    onChecking?.(false)
+    replacePreview(null, null)
     setError('')
     tileRef.current?.focus()
   }
@@ -147,7 +181,7 @@ function AvatarUpload({ onChange, initialUrl = null }: AvatarUploadProps) {
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPTED_TYPES.join(',')}
+        accept={acceptedTypes.join(',')}
         hidden
         tabIndex={-1}
         onChange={(event) => {

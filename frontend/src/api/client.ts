@@ -15,19 +15,26 @@ export class ApiError extends Error {
   }
 }
 
+export function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return apiRequest<T>('POST', path, body)
+}
+
 // Network failures (backend/proxy unreachable) reject with the fetch TypeError, not ApiError.
-export async function apiPost<T>(
+export async function apiRequest<T>(
+  method: 'POST' | 'PUT',
   path: string,
   body?: unknown,
   extraHeaders?: Record<string, string>,
 ): Promise<T> {
   const headers: Record<string, string> = { ...extraHeaders }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // fetch sets the multipart boundary when given FormData.
+  const multipart = body instanceof FormData
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
 
   const response = await fetch(path, {
-    method: 'POST',
+    method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: multipart ? body : JSON.stringify(body),
   })
 
   let payload: Envelope<T> | null = null

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ApiError } from '../api/client.ts'
 import { logout } from '../api/session.ts'
 import { hasTokens } from '../api/tokens.ts'
-import { getCurrentUser } from '../api/user.ts'
+import { getCurrentUser, updateProfile, type ProfileUpdate } from '../api/user.ts'
 import { CurrentUserContext, type CurrentUserState } from './currentUser.ts'
 
 function initialState(): CurrentUserState {
@@ -42,7 +42,14 @@ function CurrentUserProvider({ children }: { children: ReactNode }) {
     setState({ status: 'guest' })
   }, [])
 
-  const value = useMemo(() => ({ state, reload, signOut }), [state, reload, signOut])
+  const saveProfile = useCallback(async (update: ProfileUpdate) => {
+    if (state.status !== 'ready') throw new ApiError(401, 'UNAUTHORIZED')
+    const user = await updateProfile(state.user, update)
+    // A response arriving after sign-out or a session change must not restore the old account.
+    setState((current) => current === state ? { status: 'ready', user } : current)
+  }, [state])
+
+  const value = useMemo(() => ({ state, reload, signOut, saveProfile }), [state, reload, signOut, saveProfile])
   return <CurrentUserContext.Provider value={value}>{children}</CurrentUserContext.Provider>
 }
 

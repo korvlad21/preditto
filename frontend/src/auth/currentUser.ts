@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { ProfileUpdate } from '../api/user.ts'
 import type { User } from '../types/user.ts'
 
 export type CurrentUserState =
@@ -11,6 +12,7 @@ export interface CurrentUserContextValue {
   state: CurrentUserState
   // Reloads the user from the API (after login, or to retry after an error).
   reload: () => void
+  saveProfile: (update: ProfileUpdate) => Promise<void>
   // Revokes the session (POST /api/auth/logout), clears tokens and switches to guest.
   signOut: () => Promise<void>
 }

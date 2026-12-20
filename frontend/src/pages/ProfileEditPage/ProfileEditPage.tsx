@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client.ts'
-import { PROFILE_UPDATE_NOT_IMPLEMENTED, updateProfile } from '../../api/user.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
+import { emailError } from '../../auth/validation.ts'
 import AvatarUpload from '../../components/AvatarUpload/AvatarUpload.tsx'
 import FavoriteTeamButton from '../../components/FavoriteTeamButton/FavoriteTeamButton.tsx'
 import TeamPickerModal from '../../components/TeamPickerModal/TeamPickerModal.tsx'
@@ -24,25 +24,21 @@ const FIELDS: Record<Field, { label: string; type: string; autoComplete: string;
   email: { label: 'Email', type: 'email', autoComplete: 'email', maxLength: 255 },
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-// Same limits as registration (backend RegisterRequest), pending a real update contract.
 function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {}
-  if (values.firstName.trim() === '') errors.firstName = 'Введите имя'
-  else if (values.firstName.length > 100) errors.firstName = 'Не более 100 символов'
-
-  if (values.lastName.trim() === '') errors.lastName = 'Введите фамилию'
-  else if (values.lastName.length > 100) errors.lastName = 'Не более 100 символов'
-
-  const email = values.email.trim()
-  if (email === '') errors.email = 'Введите email'
-  else if (!EMAIL_PATTERN.test(email) || email.length > 255) errors.email = 'Введите корректный email'
+  const invalidEmail = emailError(values.email)
+  if (invalidEmail) errors.email = invalidEmail
+  for (const name of FIELD_ORDER) {
+    if (values[name].includes('\0')) errors[name] = 'Недопустимый символ'
+    else if ([...values[name]].length > FIELDS[name].maxLength) {
+      errors[name] = `Не более ${FIELDS[name].maxLength} символов`
+    }
+  }
   return errors
 }
 
 function ProfileEditForm({ user }: { user: User }) {
-  const { reload: reloadUser } = useCurrentUser()
+  const { reload: reloadUser, saveProfile } = useCurrentUser()
   const navigate = useNavigate()
   const initialValues: FormValues = {
     firstName: user.firstName ?? '',
@@ -53,38 +49,38 @@ function ProfileEditForm({ user }: { user: User }) {
   const [errors, setErrors] = useState<FieldErrors>({})
   // undefined: unchanged; null: removed; File: replaced.
   const [avatar, setAvatar] = useState<File | null | undefined>(undefined)
+  const [checkingAvatar, setCheckingAvatar] = useState(false)
   const [team, setTeam] = useState<TeamSummary | null>(
     user.favoriteTeam
       ? { id: user.favoriteTeam.id, name: user.favoriteTeam.name, logo_url: user.favoriteTeam.logoUrl }
       : null,
   )
-  const [teamTouched, setTeamTouched] = useState(false)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null)
+  const [notice, setNotice] = useState('')
   const inputRefs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
 
   const isDirty =
     FIELD_ORDER.some((name) => values[name] !== initialValues[name]) ||
-    teamTouched ||
+    team?.id !== user.favoriteTeam?.id ||
     avatar !== undefined
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const name = event.target.name as Field
     setValues((previous) => ({ ...previous, [name]: event.target.value }))
     setErrors((previous) => ({ ...previous, [name]: undefined }))
-    setNotice(null)
+    setNotice('')
   }
 
   const chooseTeam = (next: TeamSummary | null) => {
     setTeam(next)
-    setTeamTouched(true)
-    setNotice(null)
+    setNotice('')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (isSubmitting) return
+    if (isSubmitting || checkingAvatar || !isDirty) return
+    const form = event.currentTarget
 
     const nextErrors = validate(values)
     setErrors(nextErrors)
@@ -95,45 +91,58 @@ function ProfileEditForm({ user }: { user: User }) {
     }
 
     setIsSubmitting(true)
-    setNotice(null)
+    setNotice('')
     try {
-      await updateProfile({
-        firstName: values.firstName.trim(),
-        lastName: values.lastName.trim(),
+      await saveProfile({
+        firstName: values.firstName,
+        lastName: values.lastName,
         email: values.email.trim(),
         favoriteTeamId: team?.id ?? null,
         avatar,
       })
     } catch (error) {
       setIsSubmitting(false)
+      const code = error instanceof ApiError ? error.code : ''
       if (error instanceof ApiError && error.status === 401) {
         reloadUser()
-        return
+      } else if (code === 'EMAIL_ALREADY_EXISTS') {
+        setErrors({ email: 'Этот email уже зарегистрирован' })
+        requestAnimationFrame(() => inputRefs.current.email?.focus())
+      } else if (code === 'FAVORITE_TEAM_NOT_FOUND') {
+        setNotice('Выбранная команда не найдена. Выберите другую или уберите команду.')
+      } else if (code === 'FORBIDDEN') {
+        setNotice('Можно редактировать только свой профиль.')
+      } else if (code === 'USER_NOT_FOUND') {
+        setNotice('Профиль не найден.')
+      } else if (error instanceof ApiError && error.status === 413) {
+        setNotice('Файл слишком большой. Выберите изображение до 5 МБ.')
+      } else if (code === 'INVALID_REQUEST') {
+        setNotice(avatar ? 'Проверьте данные профиля и формат изображения.' : 'Проверьте данные профиля.')
+      } else {
+        setNotice('Не удалось сохранить профиль. Попробуйте ещё раз.')
       }
-      const notImplemented = error instanceof ApiError && error.code === PROFILE_UPDATE_NOT_IMPLEMENTED
-      setNotice(
-        notImplemented
-          ? {
-              kind: 'info',
-              text: 'Сохранение профиля пока недоступно: API ещё не готово. Изменения не сохранены.',
-            }
-          : { kind: 'error', text: 'Не удалось сохранить профиль. Попробуйте ещё раз' },
-      )
       return
     }
-    reloadUser()
-    navigate('/profile', { replace: true })
+    if (form.isConnected) navigate('/profile', { replace: true })
   }
 
   return (
     <>
       <form className="profile-edit__form" onSubmit={handleSubmit} noValidate>
-        <div className="profile-edit__avatar">
+        <div className="profile-edit__avatar" inert={isSubmitting}>
           {/* The upload tile names itself ("Загрузить/Заменить аватарку"). */}
           <span className="profile-edit__label" aria-hidden="true">
             Аватар
           </span>
-          <AvatarUpload initialUrl={user.avatarUrl} onChange={setAvatar} />
+          <AvatarUpload
+            mode="profile"
+            initialUrl={user.avatarUrl}
+            onChecking={setCheckingAvatar}
+            onChange={(file) => {
+              setAvatar(file === null && !user.avatarUrl ? undefined : file)
+              setNotice('')
+            }}
+          />
         </div>
 
         <div className="profile-edit__fields">
@@ -155,7 +164,8 @@ function ProfileEditForm({ user }: { user: User }) {
                   className="auth-input"
                   autoComplete={config.autoComplete}
                   maxLength={config.maxLength}
-                  required
+                  required={name === 'email'}
+                  disabled={isSubmitting}
                   value={values[name]}
                   aria-invalid={errors[name] ? true : undefined}
                   aria-describedby={errors[name] ? errorId : undefined}
@@ -188,7 +198,7 @@ function ProfileEditForm({ user }: { user: User }) {
 
           <div className="profile-edit__field profile-edit__field--wide">
             <span className="profile-edit__label">Любимая команда</span>
-            <div className="profile-edit__team">
+            <div className="profile-edit__team" inert={isSubmitting}>
               <FavoriteTeamButton team={team} onClick={() => setIsPickerOpen(true)} />
               {team && (
                 <button type="button" className="profile-edit__clear" onClick={() => chooseTeam(null)}>
@@ -200,22 +210,19 @@ function ProfileEditForm({ user }: { user: User }) {
         </div>
 
         {notice && (
-          <div
-            className={notice.kind === 'info' ? 'ui-alert ui-alert--info profile-edit__notice' : 'ui-alert profile-edit__notice'}
-            role={notice.kind === 'error' ? 'alert' : 'status'}
-          >
-            {notice.text}
+          <div className="ui-alert profile-edit__notice" role="alert">
+            {notice}
           </div>
         )}
 
         <div className="profile-edit__actions">
-          <Link to="/profile" className="ui-button-outline profile-edit__cancel">
+          <Link to="/profile" className="ui-button-outline profile-edit__cancel" inert={isSubmitting}>
             Отмена
           </Link>
           <button
             type="submit"
             className="profile-edit__save"
-            disabled={!isDirty || isSubmitting}
+            disabled={!isDirty || isSubmitting || checkingAvatar}
             aria-busy={isSubmitting || undefined}
           >
             {isSubmitting && <span className="ui-spinner" aria-hidden="true" />}

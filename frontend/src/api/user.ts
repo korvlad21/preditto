@@ -1,6 +1,5 @@
 import type { User, UserInfo } from '../types/user.ts'
-import { ApiError } from './client.ts'
-import { authPost } from './session.ts'
+import { authPost, authPut } from './session.ts'
 import { getAllTeams } from './teams.ts'
 
 // Concurrent callers (e.g. StrictMode's double effect run, several components) share one
@@ -37,24 +36,34 @@ export interface ProfileUpdate {
   avatar?: File | null
 }
 
-// Error code thrown by updateProfile() until the backend endpoint exists.
-export const PROFILE_UPDATE_NOT_IMPLEMENTED = 'NOT_IMPLEMENTED'
-
-// TODO: the backend has no profile-update endpoint or avatar upload yet. Replace the body
-// with the real call once the contract exists, e.g. a draft (unconfirmed) shape:
-//   authPost<UserInfo>('/api/user/update_profile', {
-//     first_name, last_name, email, favorite_team_id,
-//   })
-// plus a separate avatar upload. Until then nothing is sent and nothing is saved.
-export function updateProfile(update: ProfileUpdate): Promise<void> {
-  void update
-  return Promise.reject(new ApiError(501, PROFILE_UPDATE_NOT_IMPLEMENTED))
+export async function updateProfile(user: User, update: ProfileUpdate): Promise<User> {
+  // Omission preserves nullable fields, including a favorite whose details failed to load.
+  const data = {
+    user_id: user.id,
+    email: update.email,
+    first_name: update.firstName === (user.firstName ?? '') ? undefined : update.firstName.trim(),
+    last_name: update.lastName === (user.lastName ?? '') ? undefined : update.lastName.trim(),
+    favorite_team_id: update.favoriteTeamId === (user.favoriteTeam?.id ?? null)
+      ? undefined
+      : update.favoriteTeamId ?? 0,
+    avatar_url: update.avatar === null ? '' : undefined,
+  }
+  let body: typeof data | FormData = data
+  if (update.avatar) {
+    body = new FormData()
+    body.append('data', JSON.stringify(data))
+    body.append('avatar', update.avatar)
+  }
+  return toUser(await authPut<UserInfo>('/api/user/update_user', body))
 }
 
 // The signed-in user for the UI. get_user_info returns only favorite_team_id, so the
 // team name and logo come from the (page-load cached) teams directory.
-export async function getCurrentUser(): Promise<User> {
-  const info = await getUserInfo()
+export function getCurrentUser(): Promise<User> {
+  return getUserInfo().then(toUser)
+}
+
+async function toUser(info: UserInfo): Promise<User> {
   return {
     id: info.id,
     login: info.username,
