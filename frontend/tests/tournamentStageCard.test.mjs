@@ -33,6 +33,16 @@ function render(props, lng = 'ru') {
   }), lng)
 }
 
+test('match navigation is only available when the stage has matches', () => {
+  for (const lng of ['ru', 'en']) {
+    for (const status of ['active', 'planned', 'finished', 'cancelled']) {
+      const props = { status, predictionCount: 0 }
+      assert.doesNotMatch(render({ ...props, matchCount: 0 }, lng), /<button/)
+      assert.match(render({ ...props, matchCount: 1 }, lng), /<button/)
+    }
+  }
+})
+
 test('progress rounds to a whole percent and treats an empty stage as zero', () => {
   for (const [matchCount, predictionCount, text, percent] of [
     [8, 2, '2 из 8', 25],

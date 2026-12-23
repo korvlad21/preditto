@@ -88,14 +88,16 @@ export default function TournamentStageCard({
         <OpeningCountdown key={predictionsOpenAt} opensAt={predictionsOpenAt} />
       )}
 
-      <button
-        type="button"
-        className="stage-card__action ui-button-outline"
-        aria-describedby={titleId}
-        onClick={onViewMatches}
-      >
-        {t('stage.viewMatches')}
-      </button>
+      {matchCount > 0 && (
+        <button
+          type="button"
+          className="stage-card__action ui-button-outline"
+          aria-describedby={titleId}
+          onClick={onViewMatches}
+        >
+          {t('stage.viewMatches')}
+        </button>
+      )}
     </article>
   )
 }
