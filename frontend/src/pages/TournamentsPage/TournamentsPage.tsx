@@ -248,7 +248,7 @@ type LoadResult =
 
 function TournamentsPage() {
   const { t } = useTranslation()
-  const { reload: reloadUser } = useCurrentUser()
+  const { state, reload: reloadUser, setSelectedTournamentId } = useCurrentUser()
   const [searchParams, setSearchParams] = useSearchParams()
   const status = parseFilter(searchParams.get('status'), STATUS_FILTERS)
   const participation = parseFilter(searchParams.get('participation'), PARTICIPATION_FILTERS)
@@ -370,6 +370,8 @@ function TournamentsPage() {
       return
     }
 
+    if (state.status === 'error') reloadUser()
+    else setSelectedTournamentId(id)
     setBusyId(null)
     pendingFocus.current = `tournament-${id}-current`
     setToast('tournaments.selected')
@@ -438,7 +440,7 @@ function TournamentsPage() {
               tournament={tournament}
               notice={cardNotices[tournament.id]}
               isBusy={busyId === tournament.id}
-              disabled={busyId !== null}
+              disabled={busyId !== null || state.status === 'loading'}
               onSelect={handleSelect}
             />
           ))}

@@ -49,7 +49,18 @@ function CurrentUserProvider({ children }: { children: ReactNode }) {
     setState((current) => current === state ? { status: 'ready', user } : current)
   }, [state])
 
-  const value = useMemo(() => ({ state, reload, signOut, saveProfile }), [state, reload, signOut, saveProfile])
+  const userId = state.status === 'ready' ? state.user.id : null
+  const setSelectedTournamentId = useCallback((selectedTournamentId: number | null) => {
+    setState((current) => {
+      if (current.status !== 'ready' || current.user.id !== userId) return current
+      return { ...current, user: { ...current.user, selectedTournamentId } }
+    })
+  }, [userId])
+
+  const value = useMemo(
+    () => ({ state, reload, signOut, saveProfile, setSelectedTournamentId }),
+    [state, reload, signOut, saveProfile, setSelectedTournamentId],
+  )
   return <CurrentUserContext.Provider value={value}>{children}</CurrentUserContext.Provider>
 }
 

@@ -37,6 +37,24 @@ export interface SelectTournamentRequest {
 
 export type TournamentStatus = 'active' | 'upcoming' | 'finished'
 
+export type TournamentStageStatus = 'active' | 'planned' | 'finished' | 'cancelled'
+
+// model.TournamentStage, including progress for the current participant.
+export interface TournamentStageDto {
+  id: number
+  tournament_id: number
+  code: string
+  name: string
+  stage_kind: 'group' | 'round' | 'play-off'
+  sequence_no: number
+  status: TournamentStageStatus
+  predictions_open_at: string | null
+  outcome_points: number
+  exact_score_points: number
+  count_matches: number
+  count_predictions: number
+}
+
 // UI model built by toTournament(). Optional fields are absent when the API has no data
 // for them; the card then omits the corresponding cell.
 export interface Tournament {

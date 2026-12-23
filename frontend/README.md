@@ -5,6 +5,8 @@ React and TypeScript application built with Vite. [src/main.tsx](src/main.tsx) m
 - `AuthLayout` (full-screen stadium background, no header): `/login` (inside `GuestOnly`: a signed-in user is redirected to `/`), `/register` (inside `RequireAdmin`: only users whose `get_user_info` `roles` contain `admin`; guests go to `/login`, others to `/`), `/forgot-password` (email request, six-digit code verification, and new password on one route). The reset token is held in component state. A completed reset redirects to login with a success notice.
 - [AppLayout](src/components/AppLayout/AppLayout.tsx) (`.app-shell`: fixed navy background with glow gradients, content max-width 1360px, shared [AppHeader](src/components/AppHeader/AppHeader.tsx) with [UserMenu](src/components/UserMenu/UserMenu.tsx)): `/` (home), and behind [RequireAuth](src/auth/RequireAuth.tsx) `/profile` ([ProfilePage](src/pages/ProfilePage/ProfilePage.tsx)), `/tournaments` ([TournamentsPage](src/pages/TournamentsPage/TournamentsPage.tsx)) and `/profile/edit` ([ProfileEditPage](src/pages/ProfileEditPage/ProfileEditPage.tsx)).
 
+The same auth guard protects [prediction stage selection](src/pages/PredictionsPage/PredictionsPage.tsx) at `/predictions` and the empty route `/prediction/stage/:stageId`. The Predictions menu appears after a tournament is selected. See [stage selection behavior](../AI_LEARN/modules/predictions.md#frontend-stage-selection).
+
 `/home` and unknown paths redirect to `/`. The app background is `images/app-background.jpg` (served as `/app-background.jpg`, not in the repository yet; the gradients show until it is added). At ≤ 1120px header links show icons only; at ≤ 640px the navigation becomes a fixed bottom tab bar and the header keeps the logo, language selector and user menu.
 
 Layout: each page lives in its own folder, `src/pages/<Page>/<Page>.tsx` with its `<Page>.css` next to it when it has page-specific styles. Reusable components follow the same pattern in `src/components/<Component>/`. Shared design tokens (`--ui-*` on `:root`) and primitives (`.ui-panel` glass panel, `.ui-alert`, `.ui-button-outline`) are in [src/styles/ui.css](src/styles/ui.css). Styles shared by all auth pages (stadium background, card, form, footer) are in [src/styles/auth.css](src/styles/auth.css); its `--auth-*` tokens are aliases of `--ui-*` plus auth-only input/error values; the `visually-hidden` utility is in `src/index.css`. CSS is global (not scoped), so keep class names page-prefixed or shared deliberately.
@@ -60,7 +62,7 @@ Defined scripts:
 | `npm run lint` | Existing ESLint configuration |
 | `npm run preview` | Preview the built output locally |
 
-There is no test script configured. Validate UI changes in the browser as well as with relevant build/lint checks. Project-wide Compose setup is in the [root README](../README.md).
+Run `node --test tests/*.test.mjs` to check dictionary parity and stage card rendering. The card tests use Vite in middleware mode with `ws: false` because disabling HMR alone still starts a WebSocket listener. Validate UI changes in the browser as well as with relevant build/lint checks. Project-wide Compose setup is in the [root README](../README.md).
 
 ## Assets and API integration
 

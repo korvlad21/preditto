@@ -13,3 +13,13 @@ export function formatMoney(amount: number, currency: string | undefined, langua
     return `${amount.toLocaleString(language)} ${currency}`
   }
 }
+
+export function formatCountdown(seconds: number, language: string) {
+  const days = Math.floor(seconds / 86400)
+  const time = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':')
+  if (!days) return time
+  const duration = days.toLocaleString(language, { style: 'unit', unit: 'day', unitDisplay: 'long' })
+  return `${duration} ${time}`
+}

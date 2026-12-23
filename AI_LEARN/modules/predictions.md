@@ -12,6 +12,12 @@ The [stage repository](../../backend/internal/repository/tournament_stage.go) co
 
 `get_user_predictions` uses the [prediction repository](../../backend/internal/repository/predictions.go) to fetch a stage's matches, both teams and optional participant predictions in one query. The join on participant and match IDs yields at most one prediction per match. Matches are ordered by scheduled start and ID. An empty stage returns an empty array. Both single-stage routes return 404 for an unknown stage or one outside the selected tournament. The [HTTP integration test](../../backend/internal/handler/prediction_test.go) covers the three routes against PostgreSQL.
 
+## Frontend stage selection
+
+The [header](../../frontend/src/components/AppHeader/AppHeader.tsx) exposes Predictions when the current profile has a selected tournament. The protected [predictions page](../../frontend/src/pages/PredictionsPage/PredictionsPage.tsx) at `/predictions` waits for the profile and skips the [stage request](../../frontend/src/api/predictions.ts) without a selection. Missing selection or active participation links back to `/tournaments`. A server response of `TOURNAMENT_NOT_SELECTED` also clears stale selection in the client. Other load failures allow retry.
+
+The page preserves API order and passes values and a navigation callback to [TournamentStageCard](../../frontend/src/components/TournamentStageCard/TournamentStageCard.tsx). Progress is rounded to the nearest percent and is zero for stages without matches. Planned stages with a future opening share a local timer. Expiry removes the countdown without changing the server status or polling. Closing times belong to individual matches. Every card opens the protected [empty stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) at `/prediction/stage/:stageId`.
+
 ## Persistence and constraints
 
 `predictions` has a BIGINT identity primary key and required FKs to tournament_participants.id and matches.id, without cascading deletion. UNIQUE (participant_id, match_id) allows one prediction per participant/match pair. Its index also supports participant lookups and FK checks; the separate match_id index supports match lookups and that FK. No duplicate participant_id index is needed.
@@ -33,6 +39,8 @@ The [batch endpoint](../../backend/docs/predictions.md#save-multiple-predictions
 The [development runner](../../backend/seeds/development/seed.go) runs the [prediction seed](../../backend/seeds/development/predictions.go) after matches in the shared transaction. It resolves active participants by tournament and username, and matches by tournament, stage code and team slugs. A batch upsert restores fixture scores and derives result fields from the persisted match. The [seed guide](../../backend/seeds/README.md#league-phase-predictions) describes coverage, points and how to extend the JSON for another matchday.
 
 ## Verification
+
+The [card tests](../../frontend/tests/tournamentStageCard.test.mjs) cover progress, localized match counts and opening countdowns. See [frontend checks](../../frontend/README.md#local-development-and-checks).
 
 The [prediction seed integration test](../../backend/seeds/test/predictions_postgres_test.go) checks the participant/match pairs, their scores and calculation fields, repeat-run identity and recalculation when a pending match finishes.
 

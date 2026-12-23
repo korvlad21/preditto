@@ -23,6 +23,7 @@ export interface User {
   lastName?: string
   email: string
   avatarUrl?: string | null
+  selectedTournamentId: number | null
   // RFC 3339 account creation timestamp.
   createdAt: string
   // null: no favorite team; undefined: the team could not be resolved (teams API failed).

@@ -16,6 +16,8 @@
     "home": "Home",
     "profile": "My profile",
     "tournaments": "Select a tournament",
+    "predictions": "Predictions",
+    "createPrediction": "Make a prediction",
     "main": "Main navigation",
     "account": "Account",
     "menu": "User menu",
@@ -111,6 +113,8 @@
     "profileSave": "Could not save your profile. Please try again.",
     "teams": "Could not load teams",
     "tournaments": "Could not load tournaments",
+    "stages": "Could not load tournament stages",
+    "inactiveParticipant": "You are not an active participant in this tournament",
     "tournamentMissing": "Tournament not found. It may have been removed.",
     "participant": "You must be a participant to select this tournament",
     "userProfile": "User profile not found",
@@ -153,6 +157,26 @@
     "country": "Country",
     "loading": "Loading teams…",
     "empty": "No teams found"
+  },
+  "predictions": {
+    "title": "Make predictions",
+    "subtitle": "Choose a tournament stage",
+    "loading": "Loading tournament stages…",
+    "empty": "This tournament has no stages yet"
+  },
+  "stage": {
+    "matches_one": "{{count, number}} match",
+    "matches_few": "{{count, number}} matches",
+    "matches_many": "{{count, number}} matches",
+    "matches_other": "{{count, number}} matches",
+    "active": "Predictions are open",
+    "finished": "Predictions are closed",
+    "planned": "Predictions are not open yet",
+    "cancelled": "Stage cancelled",
+    "filled": "Predictions made",
+    "progress": "{{filled, number}} of {{total, number}}",
+    "opensIn": "Predictions open in",
+    "viewMatches": "Go to matches"
   },
   "tournaments": {
     "activeFilter": "In progress",

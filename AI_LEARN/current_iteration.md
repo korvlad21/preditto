@@ -1,8 +1,14 @@
 # Current iteration
 
-2026-12-11
+2026-12-21
 
-## Email password recovery
+## Prediction stage selection
+
+The [stage selection page](modules/predictions.md#frontend-stage-selection) is available at `/predictions`. The protected stage detail route is intentionally empty. Browser verification used the Go API and disposable PostgreSQL with development data for login, tournament selection, empty and populated stage lists. Controlled responses covered errors, retry and countdown expiry.
+
+## Previous iteration · 2026-12-11
+
+### Email password recovery
 
 The [auth contract](../backend/docs/auth.md#password-recovery) documents the three public routes. The frontend completes all steps at `/forgot-password`. Recovery uses the revised migration 17 and the existing SMTP configuration.
 

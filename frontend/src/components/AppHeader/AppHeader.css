@@ -79,6 +79,7 @@
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: 10px;
+  background: transparent;
   color: var(--ui-text-soft);
   font-size: 16px;
   font-weight: 500;
@@ -101,7 +102,8 @@
     color: var(--ui-text);
   }
 
-  &[aria-current='page'] {
+  &[aria-current],
+  &[aria-expanded='true'] {
     border-color: var(--ui-accent);
     background: rgba(47, 107, 255, 0.18);
     color: var(--ui-text);
@@ -111,6 +113,80 @@
   &:focus-visible {
     outline: 2px solid var(--ui-link);
     outline-offset: 2px;
+  }
+}
+
+.app-nav__dropdown {
+  position: relative;
+  display: flex;
+
+  .app-nav__link {
+    width: 100%;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .app-nav__chevron {
+    width: 16px;
+  }
+
+  [aria-expanded='true'] .app-nav__chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.app-nav__popup {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: 12px;
+  background: #0b1538;
+
+  a {
+    display: block;
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: var(--ui-text);
+    font-size: 16px;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(47, 107, 255, 0.18);
+    }
+  }
+}
+
+@media (min-width: 1121px) {
+  .app-header:has(.app-nav__dropdown) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 16px;
+
+    .app-nav__link {
+      padding: 0 10px;
+      gap: 8px;
+    }
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1240px) {
+  .app-header:has(.app-nav__dropdown) {
+    padding: 0 16px;
+    gap: 12px;
+
+    .brand-logo__text {
+      font-size: 24px;
+    }
+
+    .app-nav__link {
+      gap: 6px;
+      padding: 0 6px;
+      font-size: 15px;
+    }
   }
 }
 
@@ -126,6 +202,10 @@
 }
 
 @media (max-width: 1120px) {
+  .app-nav__chevron {
+    display: none;
+  }
+
   .app-nav__link {
     padding: 0 16px;
   }
@@ -143,6 +223,12 @@
 
 @media (min-width: 641px) and (max-width: 800px) {
   .app-nav__link {
+    padding: 0 9px;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 860px) {
+  .app-nav:has(.app-nav__dropdown) .app-nav__link {
     padding: 0 9px;
   }
 }
@@ -176,10 +262,16 @@
     backdrop-filter: blur(14px);
   }
 
-  .app-nav__link {
+  .app-nav__link,
+  .app-nav__dropdown {
     flex: 1;
     max-width: 120px;
     padding: 0;
+  }
+
+  .app-nav__popup {
+    top: auto;
+    bottom: calc(100% + 12px);
   }
 }
 

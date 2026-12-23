@@ -1,0 +1,53 @@
+.predictions-page {
+  margin-top: 24px;
+  padding: 22px clamp(20px, 3vw, 40px) 26px;
+}
+
+.predictions-page__subtitle {
+  margin-top: 4px;
+  font-size: 17px;
+  color: var(--ui-text-muted);
+}
+
+.predictions-page__status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 36px 0;
+  text-align: center;
+  font-size: 16px;
+  color: var(--ui-text-muted);
+}
+
+.predictions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+@media (max-width: 1024px) {
+  .predictions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .predictions-page {
+    margin-top: 18px;
+    padding: 18px 12px;
+
+    .ui-section-head {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 25px;
+    }
+  }
+
+  .predictions-page__subtitle {
+    font-size: 15px;
+  }
+}

@@ -8,6 +8,8 @@ import LanguageSwitcher from './components/LanguageSwitcher/LanguageSwitcher.tsx
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage.tsx'
 import HomePage from './pages/HomePage/HomePage.tsx'
 import LoginPage from './pages/LoginPage/LoginPage.tsx'
+import PredictionsPage from './pages/PredictionsPage/PredictionsPage.tsx'
+import PredictionStagePage from './pages/PredictionStagePage/PredictionStagePage.tsx'
 import ChangePasswordPage from './pages/ChangePasswordPage/ChangePasswordPage.tsx'
 import ProfileEditPage from './pages/ProfileEditPage/ProfileEditPage.tsx'
 import ProfilePage from './pages/ProfilePage/ProfilePage.tsx'
@@ -47,6 +49,8 @@ function App() {
             <Route path="/profile/edit" element={<ProfileEditPage />} />
             <Route path="/profile/change-password" element={<ChangePasswordPage />} />
             <Route path="/tournaments" element={<TournamentsPage />} />
+            <Route path="/predictions" element={<PredictionsPage />} />
+            <Route path="/prediction/stage/:stageId" element={<PredictionStagePage />} />
           </Route>
         </Route>
 

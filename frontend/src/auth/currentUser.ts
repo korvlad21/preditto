@@ -13,6 +13,8 @@ export interface CurrentUserContextValue {
   // Reloads the user from the API (after login, or to retry after an error).
   reload: () => void
   saveProfile: (update: ProfileUpdate) => Promise<void>
+  // Reflect a selection confirmed by the server without reloading the profile.
+  setSelectedTournamentId: (id: number | null) => void
   // Revokes the session (POST /api/auth/logout), clears tokens and switches to guest.
   signOut: () => Promise<void>
 }

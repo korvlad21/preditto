@@ -71,6 +71,7 @@ async function toUser(info: UserInfo): Promise<User> {
     lastName: info.last_name ?? undefined,
     email: info.email,
     avatarUrl: info.avatar_url,
+    selectedTournamentId: info.selected_tournament_id,
     createdAt: info.created_at,
     roles: info.roles ?? [],
     favoriteTeam: await resolveFavoriteTeam(info.favorite_team_id),
