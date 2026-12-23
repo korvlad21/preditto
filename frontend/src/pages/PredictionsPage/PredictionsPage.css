@@ -20,10 +20,109 @@
   color: var(--ui-text-muted);
 }
 
+.predictions-page__current {
+  margin: 0 0 14px;
+  font: 700 24px/1.25 var(--ui-font);
+  color: var(--ui-text);
+}
+
 .predictions-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px 20px;
+}
+
+.predictions-page section + .predictions-tabs {
+  margin-top: 16px;
+}
+
+.predictions-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--ui-border);
+
+  button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    font: 500 18px/1.25 var(--ui-font);
+    color: var(--ui-text-soft);
+    cursor: pointer;
+
+    &:disabled {
+      color: var(--ui-text-muted);
+      cursor: default;
+    }
+
+    &:hover:enabled,
+    &[aria-selected='true'] {
+      color: var(--ui-text);
+    }
+
+    &[aria-selected='true'] {
+      font-weight: 600;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 -2px;
+        height: 3px;
+        border-radius: 2px;
+        background: #31deff;
+        box-shadow: 0 0 10px rgba(63, 169, 255, 0.6);
+      }
+
+      span {
+        background: linear-gradient(135deg, #1954ed, #007cde);
+      }
+    }
+  }
+
+  span {
+    min-width: 30px;
+    padding: 3px 8px;
+    box-sizing: border-box;
+    border-radius: 20px;
+    background: rgba(133, 153, 222, 0.32);
+    color: var(--ui-text);
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+}
+
+.predictions-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 12px auto 0;
+  border: 0;
+  background: transparent;
+  font: 500 17px/1.25 var(--ui-font);
+  color: var(--ui-text-soft);
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+  }
+
+  &:hover {
+    color: var(--ui-text);
+  }
+}
+
+.predictions-tabs button:focus-visible,
+.predictions-more:focus-visible {
+  outline: 2px solid var(--ui-link);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 @media (max-width: 1024px) {
@@ -49,5 +148,26 @@
 
   .predictions-page__subtitle {
     font-size: 15px;
+  }
+
+  .predictions-page__current {
+    font-size: 21px;
+  }
+
+  .predictions-tabs {
+    gap: 8px;
+    margin-bottom: 16px;
+
+    button {
+      flex: 1;
+      gap: 6px;
+      padding: 0;
+      font-size: clamp(14px, 4.2vw, 17px);
+    }
+
+    span {
+      min-width: 24px;
+      padding-inline: 5px;
+    }
   }
 }

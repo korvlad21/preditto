@@ -161,6 +161,11 @@
   "predictions": {
     "title": "Make predictions",
     "subtitle": "Choose a tournament stage",
+    "current": "Current predictions",
+    "stageGroups": "Tournament stages",
+    "past": "Past",
+    "upcoming": "Upcoming",
+    "showMore": "Show {{remaining, number}} more",
     "loading": "Loading tournament stages…",
     "empty": "This tournament has no stages yet"
   },

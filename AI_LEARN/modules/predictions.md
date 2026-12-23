@@ -16,7 +16,9 @@ The [stage repository](../../backend/internal/repository/tournament_stage.go) co
 
 The [header](../../frontend/src/components/AppHeader/AppHeader.tsx) exposes Predictions when the current profile has a selected tournament. The protected [predictions page](../../frontend/src/pages/PredictionsPage/PredictionsPage.tsx) at `/predictions` waits for the profile and skips the [stage request](../../frontend/src/api/predictions.ts) without a selection. Missing selection or active participation links back to `/tournaments`. A server response of `TOURNAMENT_NOT_SELECTED` also clears stale selection in the client. Other load failures allow retry.
 
-The page preserves API order and passes values and a navigation callback to [TournamentStageCard](../../frontend/src/components/TournamentStageCard/TournamentStageCard.tsx). Progress is rounded to the nearest percent and is zero for stages without matches. Planned stages with a future opening share a local timer. Expiry removes the countdown without changing the server status or polling. Closing times belong to individual matches. Every card opens the protected [empty stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) at `/prediction/stage/:stageId`.
+[StageGroups](../../frontend/src/pages/PredictionsPage/StageGroups.tsx) groups the single stage response locally. All active stages appear above the tabs in API order. Past includes finished and cancelled stages in reverse API order. Upcoming keeps planned stages in API order and opens by default when available. Empty groups have disabled tabs, and the tab bar is omitted when only active stages exist. Each tab previews three cards and keeps its own expansion state when switching tabs or languages.
+
+[TournamentStageCard](../../frontend/src/components/TournamentStageCard/TournamentStageCard.tsx) receives values and a navigation callback. Progress is rounded to the nearest percent and is zero for stages without matches. Visible planned stages with a future opening share a local timer. Expiry removes the countdown without changing the server status or polling. Closing times belong to individual matches. Every card opens the protected [empty stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) at `/prediction/stage/:stageId`.
 
 ## Persistence and constraints
 
@@ -40,7 +42,7 @@ The [development runner](../../backend/seeds/development/seed.go) runs the [pred
 
 ## Verification
 
-The [card tests](../../frontend/tests/tournamentStageCard.test.mjs) cover progress, localized match counts and opening countdowns. See [frontend checks](../../frontend/README.md#local-development-and-checks).
+The [card and group tests](../../frontend/tests/tournamentStageCard.test.mjs) cover progress, localized match counts, opening countdowns, group ordering, tab counts and previews. See [frontend checks](../../frontend/README.md#local-development-and-checks).
 
 The [prediction seed integration test](../../backend/seeds/test/predictions_postgres_test.go) checks the participant/match pairs, their scores and calculation fields, repeat-run identity and recalculation when a pending match finishes.
 

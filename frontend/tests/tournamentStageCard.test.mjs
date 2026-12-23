@@ -5,6 +5,7 @@ import { createInstance } from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router'
 import { createServer } from 'vite'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
@@ -18,13 +19,18 @@ const vite = await createServer({
 })
 after(() => vite.close())
 const { default: Card } = await vite.ssrLoadModule('/src/components/TournamentStageCard/TournamentStageCard.tsx')
+const { default: StageGroups } = await vite.ssrLoadModule('/src/pages/PredictionsPage/StageGroups.tsx')
 
-function render(props, lng = 'ru') {
+function renderLocalized(element, lng) {
   const i18n = createInstance()
   i18n.init({ lng, initAsync: false, resources: { ru: { translation: ru }, en: { translation: en } } })
-  return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(Card, {
+  return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, element))
+}
+
+function render(props, lng = 'ru') {
+  return renderLocalized(createElement(Card, {
     name: 'Stage A', status: 'active', matchCount: 8, predictionCount: 2, onViewMatches() {}, ...props,
-  })))
+  }), lng)
 }
 
 test('progress rounds to a whole percent and treats an empty stage as zero', () => {
@@ -66,4 +72,34 @@ test('only planned stages with a future opening time show a countdown', (t) => {
   for (const date of [null, new Date(now).toISOString(), 'invalid']) {
     assert.doesNotMatch(render({ status: 'planned', predictionsOpenAt: date }), /role="timer"/)
   }
+})
+
+function renderGroups(statuses, lng = 'ru') {
+  const stages = statuses.map((status, i) => ({
+    id: 100 - i, name: `Round ${i + 1}`, status, count_matches: 8, count_predictions: 0,
+  }))
+  return renderLocalized(createElement(MemoryRouter, null, createElement(StageGroups, { stages })), lng)
+}
+
+test('all active stages precede the upcoming preview, with full counts on both tabs', () => {
+  const html = renderGroups([
+    'finished', 'cancelled', 'active', 'active', 'active', 'active',
+    'planned', 'planned', 'planned', 'planned',
+  ])
+  assert.match(html, /Текущие прогнозы.*Round 3.*Round 4.*Round 5.*Round 6/)
+  assert.match(html, /Прошедшие<span>2<.*Предстоящие<span>4<.*Round 7.*Round 8.*Round 9/)
+  assert.match(html, /Показать ещё 1/)
+  assert.doesNotMatch(html, /Round (1|2|10)</)
+})
+
+test('without upcoming stages, history shows recent stages first and includes cancelled ones', () => {
+  const html = renderGroups(['finished', 'cancelled', 'finished'], 'en')
+  assert.match(html, /Past<span>3<.*Upcoming<span>0<.*Round 3.*Round 2.*Stage cancelled.*Round 1/)
+  assert.doesNotMatch(html, /Current predictions|Show .* more/)
+})
+
+test('a tournament with only active stages has no empty tabs', () => {
+  const html = renderGroups(['active'], 'en')
+  assert.match(html, /Current predictions.*Round 1/)
+  assert.doesNotMatch(html, /role="tablist"/)
 })

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { getPredictionStages } from '../../api/predictions.ts'
 import { hasTokens } from '../../api/tokens.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
-import TournamentStageCard from '../../components/TournamentStageCard/TournamentStageCard.tsx'
 import type { TournamentStageDto } from '../../types/tournament.ts'
+import StageGroups from './StageGroups.tsx'
 import './PredictionsPage.css'
 
 function Loading() {
@@ -45,7 +45,6 @@ type LoadResult = { stages: TournamentStageDto[] } | { error: string }
 
 function StageList() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { reload, setSelectedTournamentId } = useCurrentUser()
   const [result, setResult] = useState<LoadResult | null>(null)
   // Share the pending request across StrictMode effects, scoped to this user and selection.
@@ -84,21 +83,7 @@ function StageList() {
     return <p className="predictions-page__status" role="status">{t('predictions.empty')}</p>
   }
 
-  return (
-    <div className="predictions-grid">
-      {result.stages.map((stage) => (
-        <TournamentStageCard
-          key={stage.id}
-          name={stage.name}
-          status={stage.status}
-          matchCount={stage.count_matches}
-          predictionCount={stage.count_predictions}
-          predictionsOpenAt={stage.predictions_open_at}
-          onViewMatches={() => navigate(`/prediction/stage/${stage.id}`)}
-        />
-      ))}
-    </div>
-  )
+  return <StageGroups stages={result.stages} />
 }
 
 function PredictionsContent() {
