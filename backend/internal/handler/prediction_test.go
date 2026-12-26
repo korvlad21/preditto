@@ -46,6 +46,7 @@ func TestPredictionStagesPostgres(t *testing.T) {
 	db := postgres(t)
 	request := predictionRequest(t, db)
 	assertError(t, request("get_stages", ""), 404, "USER_NOT_FOUND")
+	assertError(t, request("get_view_stages", ""), 404, "USER_NOT_FOUND")
 	assertError(t, request("get_stage", `{"id":21}`), 404, "USER_NOT_FOUND")
 	assertError(t, request("get_user_predictions", `{"id":21}`), 404, "USER_NOT_FOUND")
 	execSQL(t, db, `
@@ -55,14 +56,17 @@ func TestPredictionStagesPostgres(t *testing.T) {
 		INSERT INTO tournaments (id, name, slug) VALUES (1, 'First', 'first'), (2, 'Other', 'other');
 		INSERT INTO user_info (user_id) VALUES (81);`)
 	assertError(t, request("get_stages", ""), 404, "TOURNAMENT_NOT_SELECTED")
+	assertError(t, request("get_view_stages", ""), 404, "TOURNAMENT_NOT_SELECTED")
 	assertError(t, request("get_stage", `{"id":21}`), 404, "TOURNAMENT_NOT_SELECTED")
 	assertError(t, request("get_user_predictions", `{"id":21}`), 404, "TOURNAMENT_NOT_SELECTED")
 	execSQL(t, db, "UPDATE user_info SET selected_tournament_id = 1 WHERE user_id = 81")
 	assertError(t, request("get_stages", ""), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
+	assertError(t, request("get_view_stages", ""), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_stage", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	execSQL(t, db, `INSERT INTO tournament_participants (id, tournament_id, user_id, status)
 		VALUES (11, 1, 81, 'blocked'), (12, 1, 82, 'active')`)
 	assertError(t, request("get_stages", ""), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
+	assertError(t, request("get_view_stages", ""), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_stage", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_user_predictions", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	execSQL(t, db, "UPDATE tournament_participants SET status = 'active' WHERE id = 11")
@@ -91,6 +95,7 @@ func TestPredictionStagesPostgres(t *testing.T) {
 		}
 	}
 	checkData(t, "get_stages", "", "[]")
+	checkData(t, "get_view_stages", "", "[]")
 	assertError(t, request("get_stage", `{"id":21}`), 404, "TOURNAMENT_STAGE_NOT_FOUND")
 	assertError(t, request("get_user_predictions", `{"id":21}`), 404, "TOURNAMENT_STAGE_NOT_FOUND")
 	execSQL(t, db, `
@@ -150,4 +155,37 @@ func TestPredictionStagesPostgres(t *testing.T) {
 	assertError(t, request("get_stages", ""), 500, "INTERNAL_ERROR")
 	assertError(t, request("get_stage", `{"id":22}`), 500, "INTERNAL_ERROR")
 	assertError(t, request("get_user_predictions", `{"id":22}`), 500, "INTERNAL_ERROR")
+
+	t.Run("view stages without predictions table", func(t *testing.T) {
+		execSQL(t, db, `
+			UPDATE matches SET status = 'finished' WHERE id = 33;
+			UPDATE matches SET status = 'postponed' WHERE id = 31;
+			UPDATE matches SET status = 'live' WHERE id = 34;
+			INSERT INTO matches (stage_id, home_team_id, away_team_id, scheduled_start_at, prediction_lock_at, status)
+				VALUES (22, 5, 6, now(), now(), 'cancelled');`)
+		// A finished stage, a stale finished_at and a finished match in another tournament do not qualify.
+		checkData(t, "get_view_stages", "", "[]")
+
+		execSQL(t, db, `
+			UPDATE tournament_stages SET status = 'active' WHERE id = 22;
+			UPDATE matches SET status = 'finished' WHERE id = 34;`)
+		const active = `{"id":22,"tournament_id":1,"code":"first","name":"First","stage_kind":"group",
+			"sequence_no":1,"status":"active","count_matches":4,"count_finished_matches":1}`
+		checkData(t, "get_view_stages?tournament_id=2", `{"tournament_id":2}`, "["+active+"]")
+
+		execSQL(t, db, `
+			UPDATE tournament_stages SET status = 'finished' WHERE id = 21;
+			INSERT INTO tournament_stages (id, tournament_id, code, name, stage_kind, sequence_no, status,
+				outcome_points, exact_score_points) VALUES (24, 1, 'second', 'Second', 'group', 1, 'finished', 1, 3);
+			INSERT INTO matches (stage_id, home_team_id, away_team_id, scheduled_start_at, prediction_lock_at, status)
+				VALUES (21, 5, 6, now(), now(), 'finished'), (24, 5, 6, now(), now(), 'finished'),
+					(24, 6, 5, now(), now(), 'finished');`)
+		checkData(t, "get_view_stages", "", `[`+active+`,
+			{"id":24,"tournament_id":1,"code":"second","name":"Second","stage_kind":"group",
+			 "sequence_no":1,"status":"finished","count_matches":2,"count_finished_matches":2},
+			{"id":21,"tournament_id":1,"code":"final","name":"Final","stage_kind":"play-off",
+			 "sequence_no":2,"status":"finished","count_matches":1,"count_finished_matches":1}]`)
+		execSQL(t, db, "ALTER TABLE matches RENAME TO unavailable_matches")
+		assertError(t, request("get_view_stages", ""), 500, "INTERNAL_ERROR")
+	})
 }

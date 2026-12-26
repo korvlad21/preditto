@@ -19,3 +19,18 @@ type TournamentStage struct {
 	// Matches in this stage with a prediction from the current participant.
 	CountPredictions int64 `json:"count_predictions" format:"int64"`
 }
+
+// ViewTournamentStage summarizes a stage with at least one finished match.
+type ViewTournamentStage struct {
+	ID           int64  `json:"id" format:"int64"`
+	TournamentID int64  `json:"tournament_id" format:"int64"`
+	Code         string `json:"code"`
+	Name         string `json:"name"`
+	StageKind    string `json:"stage_kind" enums:"group,round,play-off"`
+	SequenceNo   int16  `json:"sequence_no"`
+	Status       string `json:"status" enums:"active,planned,finished,cancelled"`
+	// Total matches in this stage, across all match statuses.
+	CountMatches int64 `json:"count_matches" format:"int64" minimum:"1"`
+	// Matches with status finished.
+	CountFinishedMatches int64 `json:"count_finished_matches" format:"int64" minimum:"1"`
+}

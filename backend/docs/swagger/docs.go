@@ -686,6 +686,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/predictions/get_view_stages": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Requires active participation in the selected tournament. Includes stages with at least one finished match regardless of stage status, ordered by sequence_no then id. Returns data: [] when none qualify. Cache-Control: no-store.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Predictions"
+                ],
+                "summary": "Get stages with finished matches",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/apidocs.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/model.ViewTournamentStage"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHORIZED",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED or TOURNAMENT_PARTICIPANT_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/api/predictions/save_prediction": {
             "post": {
                 "security": [
@@ -2097,6 +2155,57 @@ const docTemplate = `{
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "model.ViewTournamentStage": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "count_finished_matches": {
+                    "description": "Matches with status finished.",
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                },
+                "count_matches": {
+                    "description": "Total matches in this stage, across all match statuses.",
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                },
+                "id": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sequence_no": {
+                    "type": "integer"
+                },
+                "stage_kind": {
+                    "type": "string",
+                    "enum": [
+                        "group",
+                        "round",
+                        "play-off"
+                    ]
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "active",
+                        "planned",
+                        "finished",
+                        "cancelled"
+                    ]
+                },
+                "tournament_id": {
+                    "type": "integer",
+                    "format": "int64"
                 }
             }
         },

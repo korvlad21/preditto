@@ -30,11 +30,13 @@ The [prediction client](../../frontend/src/api/predictions.ts) validates batch f
 
 ## Source map
 
-All [prediction routes](../../backend/internal/router/prediction.go) require authentication, a loaded user and active participation in the selected tournament. The [handler](../../backend/internal/handler/prediction.go) passes the selected tournament ID and active participant ID through the [prediction service](../../backend/internal/service/prediction.go). Missing selection or active participation returns 404.
+All [prediction routes](../../backend/internal/router/prediction.go) require authentication, a loaded user and active participation in the selected tournament. The [handler](../../backend/internal/handler/prediction.go) passes the selected tournament ID through the [prediction service](../../backend/internal/service/prediction.go) and includes the active participant ID for personal reads and writes. Missing selection or active participation returns 404.
 
 The [stage repository](../../backend/internal/repository/tournament_stage.go) counts matches and participant predictions for `get_stages` and `get_stage`. Its left joins retain empty stages. The list returns an ordered array and the single-stage lookup returns the same projection as an object.
 
-`get_user_predictions` uses the [prediction repository](../../backend/internal/repository/predictions.go) to fetch a stage's matches, both teams and optional participant predictions in one query. The join on participant and match IDs yields at most one prediction per match. Matches are ordered by scheduled start and ID. An empty stage returns an empty array. Both single-stage routes return 404 for an unknown stage or one outside the selected tournament. The [HTTP integration test](../../backend/internal/handler/prediction_test.go) covers the three routes against PostgreSQL.
+[`get_view_stages`](../../backend/docs/predictions.md#list-stages-for-viewing-participants-predictions) uses the same repository to return [ViewTournamentStage](../../backend/internal/model/tournament_stage.go) rows for stages with at least one finished match. The query counts all matches and the finished subset independently of stage status and prediction records.
+
+`get_user_predictions` uses the [prediction repository](../../backend/internal/repository/predictions.go) to fetch a stage's matches, both teams and optional participant predictions in one query. The join on participant and match IDs yields at most one prediction per match. Matches are ordered by scheduled start and ID. An empty stage returns an empty array. Both single-stage routes return 404 for an unknown stage or one outside the selected tournament. The [HTTP integration test](../../backend/internal/handler/prediction_test.go) covers all four reads against PostgreSQL.
 
 [Request DTOs](../../backend/internal/dto/predictions), [response projections](../../backend/internal/model/prediction.go) and the [client](../../frontend/src/api/predictions.ts) connect the two layers.
 

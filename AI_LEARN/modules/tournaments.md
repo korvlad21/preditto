@@ -45,7 +45,7 @@ Active participants may select another tournament. The card changes optimistical
 
 Participant and prize rows restrict deletion. No checks require positive prize place, a specific percentage total, ordered dates or nonnegative cost. Costs and percentages use SQL DECIMAL, seed decimal strings and nullable float64 API projections. Dates do not change tournament status.
 
-Stage status and kind use checked VARCHAR fields. Sequence numbers may repeat. Timestamps use TIMESTAMP(6) without an update trigger. [Stage projections](../../backend/internal/model/tournament_stage.go) include match and prediction counts. See [migration guidance](../../backend/migrations/README.md#current-baseline) for existing databases.
+Stage status and kind use checked VARCHAR fields. Sequence numbers may repeat. Timestamps use TIMESTAMP(6) without an update trigger. [Stage projections](../../backend/internal/model/tournament_stage.go) pair total matches with either the participant's prediction count or the finished match count. See [migration guidance](../../backend/migrations/README.md#current-baseline) for existing databases.
 
 ## Dependencies and limitations
 

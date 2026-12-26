@@ -50,6 +50,33 @@ func (h *PredictionHandler) GetStages(c *gin.Context) {
 	response.Success(c, http.StatusOK, stages)
 }
 
+// GetViewStages lists stages available for viewing participants' predictions.
+// @Summary Get stages with finished matches
+// @Tags Predictions
+// @Description Requires active participation in the selected tournament. Includes stages with at least one finished match regardless of stage status, ordered by sequence_no then id. Returns data: [] when none qualify. Cache-Control: no-store.
+// @Produce json
+// @Success 200 {object} apidocs.Success{data=[]model.ViewTournamentStage}
+// @Failure 401 {object} apidocs.Error "UNAUTHORIZED"
+// @Failure 404 {object} apidocs.Error "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED or TOURNAMENT_PARTICIPANT_NOT_FOUND"
+// @Failure 500 {object} apidocs.Error "INTERNAL_ERROR"
+// @Security BearerAuth
+// @Router /api/predictions/get_view_stages [post]
+func (h *PredictionHandler) GetViewStages(c *gin.Context) {
+	user, hasUser := middleware.CurrentUser(c)
+	_, hasParticipant := middleware.CurrentParticipant(c)
+	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
+		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+		return
+	}
+	stages, err := h.service.GetViewStages(c.Request.Context(), *user.SelectedTournamentID)
+	if err != nil {
+		_ = c.Error(err)
+		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+		return
+	}
+	response.Success(c, http.StatusOK, stages)
+}
+
 // GetStage returns one stage in the selected tournament with the active participant's progress.
 // @Summary Get a tournament stage for predictions
 // @Tags Predictions

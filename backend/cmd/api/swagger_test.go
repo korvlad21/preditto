@@ -64,6 +64,7 @@ func TestSwaggerRouteCoverage(t *testing.T) {
 		"/api/tournaments/get_all_tournaments":  true,
 		"/api/tournaments/select_tournament":    true,
 		"/api/predictions/get_stages":           true,
+		"/api/predictions/get_view_stages":      true,
 		"/api/predictions/get_stage":            true,
 		"/api/predictions/get_user_predictions": true,
 		"/api/predictions/save_predictions":     true,

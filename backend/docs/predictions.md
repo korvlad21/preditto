@@ -34,6 +34,31 @@ HTTP 200 returns all stages, ordered by ascending sequence number and then stage
 | 404 | TOURNAMENT_PARTICIPANT_NOT_FOUND | No active participant record for this user and tournament |
 | 500 | INTERNAL_ERROR | Internal lookup or processing failure |
 
+## List stages for viewing participants' predictions
+
+`POST /api/predictions/get_view_stages` requires a Bearer access token and active participation in the tournament selected in the user's profile. It takes no parameters or body. Client-supplied IDs are ignored.
+
+HTTP 200 returns stages with at least one match whose status is `finished`, ordered by ascending `sequence_no` and then `id`. Eligibility depends only on match status, regardless of the stage status, timestamps, scores or saved predictions. The response includes the stage status, the total across all match statuses (`count_matches`) and the finished subset (`count_finished_matches`). It contains no participant predictions or personal progress.
+
+```json
+{
+  "success": true,
+  "data": [{
+    "id": 2,
+    "tournament_id": 1,
+    "code": "league_phase_2",
+    "name": "Matchday 2",
+    "stage_kind": "group",
+    "sequence_no": 2,
+    "status": "active",
+    "count_matches": 18,
+    "count_finished_matches": 9
+  }]
+}
+```
+
+If no stages qualify, the response is `{"success":true,"data":[]}`. Errors follow [List stages](#list-stages). Responses that reach the user loader include `Cache-Control: no-store`.
+
 ## Get one stage
 
 `POST /api/predictions/get_stage` requires a Bearer access token and a JSON body such as `{"id":1}`. The `id` field is a required positive signed 64-bit integer. The API uses the user's selected tournament and active participant record in that tournament. Query parameters are ignored.

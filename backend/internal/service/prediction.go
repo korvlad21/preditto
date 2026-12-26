@@ -21,6 +21,10 @@ func (s *PredictionService) GetStages(ctx context.Context, tournamentID, partici
 	return s.stages.GetStages(ctx, tournamentID, participantID)
 }
 
+func (s *PredictionService) GetViewStages(ctx context.Context, tournamentID int64) ([]model.ViewTournamentStage, error) {
+	return s.stages.GetViewStages(ctx, tournamentID)
+}
+
 func (s *PredictionService) GetStage(ctx context.Context, tournamentID, participantID, stageID int64) (model.TournamentStage, error) {
 	return s.stages.GetStage(ctx, tournamentID, participantID, stageID)
 }
