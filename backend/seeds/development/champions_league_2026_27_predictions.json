@@ -1186,5 +1186,203 @@
     {"username": "emma_wilson", "home_score": 3, "away_score": 3},
     {"username": "oscar_lind", "home_score": 4, "away_score": 1},
     {"username": "mateo_garcia", "home_score": 1, "away_score": 1}
+  ]},
+  {"stage": "league-7", "home": "bodo-glimt", "away": "atletico-madrid", "predictions": [
+    {"username": "korvlad21", "home_score": 2, "away_score": 1},
+    {"username": "ines_costa", "home_score": 0, "away_score": 1},
+    {"username": "alex_morgan", "home_score": 0, "away_score": 0},
+    {"username": "felix_schmidt", "home_score": 3, "away_score": 1},
+    {"username": "sofia_rossi", "home_score": 4, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 3, "away_score": 3},
+    {"username": "emma_wilson", "home_score": 1, "away_score": 1},
+    {"username": "oscar_lind", "home_score": 1, "away_score": 1},
+    {"username": "mateo_garcia", "home_score": 2, "away_score": 0}
+  ]},
+  {"stage": "league-7", "home": "galatasaray", "away": "feyenoord", "predictions": [
+    {"username": "korvlad21", "home_score": 1, "away_score": 0},
+    {"username": "ines_costa", "home_score": 1, "away_score": 1},
+    {"username": "alex_morgan", "home_score": 3, "away_score": 2},
+    {"username": "felix_schmidt", "home_score": 0, "away_score": 2},
+    {"username": "sofia_rossi", "home_score": 3, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 1, "away_score": 3},
+    {"username": "oscar_lind", "home_score": 4, "away_score": 2},
+    {"username": "mateo_garcia", "home_score": 4, "away_score": 1}
+  ]},
+  {"stage": "league-7", "home": "aek-athens", "away": "roma", "predictions": [
+    {"username": "korvlad21", "home_score": 0, "away_score": 1},
+    {"username": "ines_costa", "home_score": 2, "away_score": 2},
+    {"username": "alex_morgan", "home_score": 1, "away_score": 0},
+    {"username": "felix_schmidt", "home_score": 3, "away_score": 1},
+    {"username": "sofia_rossi", "home_score": 4, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 1},
+    {"username": "emma_wilson", "home_score": 2, "away_score": 1},
+    {"username": "oscar_lind", "home_score": 1, "away_score": 3},
+    {"username": "mateo_garcia", "home_score": 4, "away_score": 1}
+  ]},
+  {"stage": "league-7", "home": "aston-villa", "away": "borussia-dortmund", "predictions": [
+    {"username": "korvlad21", "home_score": 1, "away_score": 0},
+    {"username": "ines_costa", "home_score": 1, "away_score": 2},
+    {"username": "alex_morgan", "home_score": 4, "away_score": 1},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 3},
+    {"username": "sofia_rossi", "home_score": 0, "away_score": 3},
+    {"username": "leo_moretti", "home_score": 4, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 4, "away_score": 3},
+    {"username": "oscar_lind", "home_score": 0, "away_score": 1},
+    {"username": "mateo_garcia", "home_score": 2, "away_score": 1}
+  ]},
+  {"stage": "league-7", "home": "inter-milan", "away": "liverpool", "predictions": [
+    {"username": "korvlad21", "home_score": 1, "away_score": 4},
+    {"username": "ines_costa", "home_score": 2, "away_score": 0},
+    {"username": "alex_morgan", "home_score": 1, "away_score": 3},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 1},
+    {"username": "sofia_rossi", "home_score": 2, "away_score": 0},
+    {"username": "leo_moretti", "home_score": 4, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 1, "away_score": 2},
+    {"username": "oscar_lind", "home_score": 0, "away_score": 0},
+    {"username": "mateo_garcia", "home_score": 4, "away_score": 2}
+  ]},
+  {"stage": "league-7", "home": "lille", "away": "slovan-bratislava", "predictions": [
+    {"username": "korvlad21", "home_score": 2, "away_score": 1},
+    {"username": "ines_costa", "home_score": 2, "away_score": 2},
+    {"username": "alex_morgan", "home_score": 3, "away_score": 3},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 1},
+    {"username": "sofia_rossi", "home_score": 0, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 0, "away_score": 0},
+    {"username": "oscar_lind", "home_score": 1, "away_score": 2},
+    {"username": "mateo_garcia", "home_score": 3, "away_score": 3}
+  ]},
+  {"stage": "league-7", "home": "porto", "away": "slavia-prague", "predictions": [
+    {"username": "korvlad21", "home_score": 2, "away_score": 1},
+    {"username": "ines_costa", "home_score": 2, "away_score": 2},
+    {"username": "alex_morgan", "home_score": 0, "away_score": 2},
+    {"username": "felix_schmidt", "home_score": 0, "away_score": 2},
+    {"username": "sofia_rossi", "home_score": 3, "away_score": 0},
+    {"username": "leo_moretti", "home_score": 2, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 1, "away_score": 1},
+    {"username": "oscar_lind", "home_score": 0, "away_score": 0},
+    {"username": "mateo_garcia", "home_score": 0, "away_score": 0}
+  ]},
+  {"stage": "league-7", "home": "real-madrid", "away": "lask", "predictions": [
+    {"username": "korvlad21", "home_score": 3, "away_score": 0},
+    {"username": "ines_costa", "home_score": 3, "away_score": 1},
+    {"username": "alex_morgan", "home_score": 3, "away_score": 1},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 1},
+    {"username": "sofia_rossi", "home_score": 2, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 4, "away_score": 1},
+    {"username": "emma_wilson", "home_score": 2, "away_score": 0},
+    {"username": "oscar_lind", "home_score": 4, "away_score": 3},
+    {"username": "mateo_garcia", "home_score": 2, "away_score": 1}
+  ]},
+  {"stage": "league-7", "home": "stuttgart", "away": "club-brugge", "predictions": [
+    {"username": "korvlad21", "home_score": 2, "away_score": 0},
+    {"username": "ines_costa", "home_score": 1, "away_score": 1},
+    {"username": "alex_morgan", "home_score": 1, "away_score": 0},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 0},
+    {"username": "sofia_rossi", "home_score": 2, "away_score": 2},
+    {"username": "leo_moretti", "home_score": 4, "away_score": 1},
+    {"username": "emma_wilson", "home_score": 3, "away_score": 2},
+    {"username": "oscar_lind", "home_score": 2, "away_score": 2},
+    {"username": "mateo_garcia", "home_score": 1, "away_score": 0}
+  ]},
+  {"stage": "league-7", "home": "fenerbahce", "away": "villarreal", "predictions": [
+    {"username": "korvlad21", "home_score": 2, "away_score": 1},
+    {"username": "ines_costa", "home_score": 1, "away_score": 2},
+    {"username": "alex_morgan", "home_score": 3, "away_score": 2},
+    {"username": "felix_schmidt", "home_score": 1, "away_score": 0},
+    {"username": "sofia_rossi", "home_score": 4, "away_score": 0},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 1},
+    {"username": "emma_wilson", "home_score": 2, "away_score": 0},
+    {"username": "oscar_lind", "home_score": 3, "away_score": 1},
+    {"username": "mateo_garcia", "home_score": 2, "away_score": 2}
+  ]},
+  {"stage": "league-7", "home": "sabah", "away": "napoli", "predictions": [
+    {"username": "korvlad21", "home_score": 3, "away_score": 0},
+    {"username": "ines_costa", "home_score": 1, "away_score": 1},
+    {"username": "alex_morgan", "home_score": 3, "away_score": 2},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 1},
+    {"username": "sofia_rossi", "home_score": 1, "away_score": 0},
+    {"username": "leo_moretti", "home_score": 2, "away_score": 2},
+    {"username": "emma_wilson", "home_score": 2, "away_score": 3},
+    {"username": "oscar_lind", "home_score": 3, "away_score": 2},
+    {"username": "mateo_garcia", "home_score": 4, "away_score": 0}
+  ]},
+  {"stage": "league-7", "home": "como", "away": "paris-saint-germain", "predictions": [
+    {"username": "korvlad21", "home_score": 2, "away_score": 1},
+    {"username": "ines_costa", "home_score": 3, "away_score": 0},
+    {"username": "alex_morgan", "home_score": 2, "away_score": 0},
+    {"username": "felix_schmidt", "home_score": 3, "away_score": 3},
+    {"username": "sofia_rossi", "home_score": 4, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 4, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 1, "away_score": 1},
+    {"username": "oscar_lind", "home_score": 2, "away_score": 1},
+    {"username": "mateo_garcia", "home_score": 1, "away_score": 1}
+  ]},
+  {"stage": "league-7", "home": "lens", "away": "manchester-city", "predictions": [
+    {"username": "korvlad21", "home_score": 2, "away_score": 1},
+    {"username": "ines_costa", "home_score": 1, "away_score": 3},
+    {"username": "alex_morgan", "home_score": 2, "away_score": 0},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 1},
+    {"username": "sofia_rossi", "home_score": 1, "away_score": 2},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 3},
+    {"username": "emma_wilson", "home_score": 1, "away_score": 0},
+    {"username": "oscar_lind", "home_score": 4, "away_score": 0},
+    {"username": "mateo_garcia", "home_score": 0, "away_score": 0}
+  ]},
+  {"stage": "league-7", "home": "manchester-united", "away": "bayern-munich", "predictions": [
+    {"username": "korvlad21", "home_score": 1, "away_score": 2},
+    {"username": "ines_costa", "home_score": 1, "away_score": 1},
+    {"username": "alex_morgan", "home_score": 0, "away_score": 0},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 0},
+    {"username": "sofia_rossi", "home_score": 4, "away_score": 2},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 2, "away_score": 2},
+    {"username": "oscar_lind", "home_score": 2, "away_score": 0},
+    {"username": "mateo_garcia", "home_score": 1, "away_score": 2}
+  ]},
+  {"stage": "league-7", "home": "rb-leipzig", "away": "shakhtar-donetsk", "predictions": [
+    {"username": "korvlad21", "home_score": 1, "away_score": 0},
+    {"username": "ines_costa", "home_score": 4, "away_score": 1},
+    {"username": "alex_morgan", "home_score": 2, "away_score": 1},
+    {"username": "felix_schmidt", "home_score": 0, "away_score": 2},
+    {"username": "sofia_rossi", "home_score": 0, "away_score": 2},
+    {"username": "leo_moretti", "home_score": 2, "away_score": 1},
+    {"username": "emma_wilson", "home_score": 0, "away_score": 3},
+    {"username": "oscar_lind", "home_score": 1, "away_score": 1},
+    {"username": "mateo_garcia", "home_score": 2, "away_score": 2}
+  ]},
+  {"stage": "league-7", "home": "real-betis", "away": "arsenal", "predictions": [
+    {"username": "korvlad21", "home_score": 3, "away_score": 1},
+    {"username": "ines_costa", "home_score": 1, "away_score": 2},
+    {"username": "alex_morgan", "home_score": 1, "away_score": 0},
+    {"username": "felix_schmidt", "home_score": 0, "away_score": 2},
+    {"username": "sofia_rossi", "home_score": 1, "away_score": 2},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 3},
+    {"username": "emma_wilson", "home_score": 2, "away_score": 1},
+    {"username": "oscar_lind", "home_score": 3, "away_score": 3},
+    {"username": "mateo_garcia", "home_score": 1, "away_score": 2}
+  ]},
+  {"stage": "league-7", "home": "sporting-cp", "away": "barcelona", "predictions": [
+    {"username": "korvlad21", "home_score": 0, "away_score": 2},
+    {"username": "ines_costa", "home_score": 0, "away_score": 0},
+    {"username": "alex_morgan", "home_score": 0, "away_score": 2},
+    {"username": "felix_schmidt", "home_score": 2, "away_score": 2},
+    {"username": "sofia_rossi", "home_score": 2, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 1, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 4, "away_score": 1},
+    {"username": "oscar_lind", "home_score": 0, "away_score": 0},
+    {"username": "mateo_garcia", "home_score": 2, "away_score": 0}
+  ]},
+  {"stage": "league-7", "home": "viking", "away": "psv-eindhoven", "predictions": [
+    {"username": "korvlad21", "home_score": 1, "away_score": 2},
+    {"username": "ines_costa", "home_score": 3, "away_score": 0},
+    {"username": "alex_morgan", "home_score": 0, "away_score": 1},
+    {"username": "felix_schmidt", "home_score": 1, "away_score": 0},
+    {"username": "sofia_rossi", "home_score": 1, "away_score": 1},
+    {"username": "leo_moretti", "home_score": 2, "away_score": 0},
+    {"username": "emma_wilson", "home_score": 4, "away_score": 2},
+    {"username": "oscar_lind", "home_score": 2, "away_score": 0},
+    {"username": "mateo_garcia", "home_score": 2, "away_score": 0}
   ]}
 ]

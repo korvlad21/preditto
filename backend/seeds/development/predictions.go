@@ -12,7 +12,9 @@ var championsLeaguePredictions string
 
 const predictionFixturesSQL = `
 	WITH fixtures AS (
-		SELECT f.stage, f.home, f.away, p.username, p.home_score, p.away_score,
+		SELECT f.stage, f.home, f.away, p.username,
+			COALESCE(saved.home_score, p.home_score) AS home_score,
+			COALESCE(saved.away_score, p.away_score) AS away_score,
 			tp.id AS participant_id, m.id AS match_id, m.status, m.finished_at,
 			m.home_score AS actual_home, m.away_score AS actual_away
 		FROM jsonb_to_recordset($1::jsonb) AS f(stage text, home text, away text, predictions jsonb)
@@ -25,6 +27,8 @@ const predictionFixturesSQL = `
 		LEFT JOIN teams h ON h.slug = f.home
 		LEFT JOIN teams a ON a.slug = f.away
 		LEFT JOIN matches m ON m.stage_id = s.id AND m.home_team_id = h.id AND m.away_team_id = a.id
+		LEFT JOIN predictions saved ON f.stage = 'league-7'
+			AND saved.participant_id = tp.id AND saved.match_id = m.id
 	)
 `
 

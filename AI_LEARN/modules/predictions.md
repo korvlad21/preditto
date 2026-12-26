@@ -48,7 +48,7 @@ The [batch endpoint](../../backend/docs/predictions.md#save-multiple-predictions
 
 ## Development seed
 
-The [development runner](../../backend/seeds/development/seed.go) runs the [prediction seed](../../backend/seeds/development/predictions.go) after matches in the shared transaction. It resolves active participants by tournament and username, and matches by tournament, stage code and team slugs. A batch upsert restores fixture scores and derives result fields from the persisted match. The [seed guide](../../backend/seeds/README.md#league-phase-predictions) describes coverage, points and how to extend the JSON for another matchday.
+The [development runner](../../backend/seeds/development/seed.go) runs the [prediction seed](../../backend/seeds/development/predictions.go) after matches in the shared transaction. It resolves active participants by tournament and username, and matches by tournament, stage code and team slugs. A batch upsert restores fixture scores except on matchday 7, where it keeps existing participant scores, and derives result fields from the persisted match. The [seed guide](../../backend/seeds/README.md#league-phase-predictions) describes coverage, points and how to extend the JSON for another matchday.
 
 ## Verification
 

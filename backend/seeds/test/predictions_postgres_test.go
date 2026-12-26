@@ -41,13 +41,13 @@ func TestLeaguePredictionsPostgres(t *testing.T) {
 			JOIN teams h ON h.id = m.home_team_id JOIN teams a ON a.id = m.away_team_id
 			LEFT JOIN inputs i ON (i.stage, i.home, i.away, i.username) = (s.code, h.slug, a.slug, u.username)
 			WHERE t.slug = 'uefa-champions-league-2026-2027'
-				AND (s.sequence_no BETWEEN 1 AND 6 OR s.code IN (SELECT stage FROM inputs))
+				AND (s.sequence_no BETWEEN 1 AND 7 OR s.code IN (SELECT stage FROM inputs))
 		)
 		SELECT count(*), count(*) FILTER (WHERE p.id IS NULL OR e.participant_id IS NULL OR
 			(e.home_score, e.away_score) IS DISTINCT FROM (p.home_score, p.away_score))
 		FROM expected e FULL JOIN predictions p USING (participant_id, match_id)
 	`, string(fixture)).Scan(&pairs, &invalid)
-	if err != nil || pairs < 9*6*18 || invalid != 0 {
+	if err != nil || pairs < 9*7*18 || invalid != 0 {
 		t.Fatalf("prediction pairs = %d, missing/extra/incorrect = %d: %v", pairs, invalid, err)
 	}
 
@@ -89,7 +89,8 @@ func TestLeaguePredictionsPostgres(t *testing.T) {
 	var matchID int64
 	err = db.QueryRow(`UPDATE matches SET status = 'finished', home_score = 2, away_score = 2,
 		finished_at = scheduled_start_at + interval '2 hours'
-		WHERE id = (SELECT min(match_id) FROM predictions WHERE calculated_at IS NULL)
+		WHERE id = (SELECT min(p.match_id) FROM predictions p JOIN matches m ON m.id = p.match_id
+			JOIN tournament_stages s ON s.id = m.stage_id WHERE s.code = 'league-7' AND p.calculated_at IS NULL)
 		RETURNING id`).Scan(&matchID)
 	if err == sql.ErrNoRows {
 		t.Log("all fixture predictions are already calculated")
@@ -98,7 +99,7 @@ func TestLeaguePredictionsPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Existing scores can differ from an edited JSON fixture.
+	// Keep user edits when the match finishes.
 	if _, err := db.Exec("UPDATE predictions SET home_score = 99 WHERE match_id = $1", matchID); err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +108,7 @@ func TestLeaguePredictionsPostgres(t *testing.T) {
 	var updated int
 	err = db.QueryRow(`SELECT count(*) FROM predictions p JOIN original_predictions o USING (id)
 		WHERE p.match_id = $1 AND p.created_at = o.created_at AND p.updated_at > o.updated_at
-			AND (p.home_score, p.away_score) = (o.home_score, o.away_score)
+			AND (p.home_score, p.away_score) = (99, o.away_score)
 			AND o.calculated_at IS NULL AND p.calculated_at IS NOT NULL`, matchID).Scan(&updated)
 	if err != nil || updated != 9 {
 		t.Fatalf("newly calculated predictions = %d, want 9: %v", updated, err)
