@@ -125,6 +125,7 @@ database commit and define their own retry/recovery policy.
   `make swagger`; verify with `make swagger-check`. Other environments do not expose Swagger.
 - [Architecture and module navigation](AI_LEARN/index.md).
 - [AI contributor instructions](AGENTS.md).
+- [Preditto code review](.agents/skills/preditto-code-review/SKILL.md). In Codex, try `$preditto-code-review Review my local changes` or `$preditto-code-review Review the current branch against main`.
 - [API response contract](backend/docs/responses.md), [auth](backend/docs/auth.md), [users](backend/docs/user.md), [teams/countries](backend/docs/teams.md), [tournaments](backend/docs/tournaments.md).
 - [Backend test prerequisites and known limits](AI_LEARN/commands/topics/go.md).
 - [Frontend setup, scripts and current integration status](frontend/README.md).

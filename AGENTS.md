@@ -35,6 +35,7 @@ Do not load all knowledge or archives by default. Routine read/search commands n
 
 ## Conditional workflows
 
+- Use [`$preditto-code-review`](.agents/skills/preditto-code-review/SKILL.md) for requested code reviews. Also use it to self-review the final diff before handoff when it changes access control, schema or data writes, external integrations or contracts shared by multiple consumers.
 - Text edits: [encoding-safe editing](docs/ai/skills/encoding-safe-editing.md).
 - Nontrivial command execution or unexpected failures: [command workflow](docs/ai/skills/command-workflow.md).
 - Research, module documentation or knowledge updates: [memory workflow](docs/ai/skills/memory-workflow.md).
