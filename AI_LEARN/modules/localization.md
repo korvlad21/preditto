@@ -2,7 +2,7 @@
 
 ## Purpose and behavior
 
-[LanguageSwitcher](../../frontend/src/components/LanguageSwitcher/LanguageSwitcher.tsx) is available in the [app header](../../frontend/src/components/AppHeader/AppHeader.tsx) and the [auth layout](../../frontend/src/App.tsx). The native select changes the interface language in place. Russian is the default. The preference is browser-local and independent of login, logout and account settings. If storage is unavailable the selection lasts until reload.
+[LanguageSwitcher](../../frontend/src/components/LanguageSwitcher/LanguageSwitcher.tsx) is available in the [app header](../../frontend/src/components/AppHeader/AppHeader.tsx) and the [auth layout](../../frontend/src/App.tsx). The dropdown shows each language code and native name, marks the current selection and changes the interface language in place. Russian is the default. The preference is browser-local and independent of login, logout and account settings. If storage is unavailable the selection lasts until reload.
 
 ## Dependencies and boundaries
 
