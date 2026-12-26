@@ -1,23 +1,21 @@
 # Functional modules
 
-Select documentation by the behavior being changed, not only by the directory name. Backend files are organized by technical layer, so a feature usually spans several directories.
+Choose by behavior across layers. Follow related links only for affected dependencies.
 
-| Task triggers | Module | Related context |
+| Task triggers | Owner | Related context |
 | --- | --- | --- |
-| Frontend language selection, UI translations, localized errors, dates and currency | [Localization](localization.md) | Shared React layouts, client validation and API display values |
-| Register/login, password recovery codes and reset tokens, JWT, refresh/logout, sessions | [Auth](auth.md) | Users for transactional account/profile/role writes |
-| SMTP sending, mail settings, TLS, MIME, explicit test email | [Email sending](email.md) | Shared configuration and Compose; independent of auth/user persistence |
-| Account/profile storage, get_user_info/update_user, avatars, CurrentUser/LoadUser, role assignments | [Users](users.md) | Auth for identity; teams for favorites; tournaments for selection |
-| Teams, countries, country filters, team logos and reference seeds | [Teams and countries](teams.md) | Users for favorite-team references; asset inventory for logos |
-| Tournament lists/status, selected tournament, participant counts, prizes, stages and tournament seeds | [Tournaments](tournaments.md) | Users for profile writes/snapshot; auth for access identity |
-| Match schema, stage/team references, scores, match status and schedule indexes | [Matches](matches.md) | Tournaments for stages; teams for the shared team directory |
-| Prediction stage selection UI, progress and countdowns, save a match prediction, stage list and counts, stage matches with teams and participant predictions, prediction schema, participant/match uniqueness, predicted scores, result fields and tournament consistency | [Predictions](predictions.md) | Tournaments for participants/stages, matches for schedules, teams for match opponents, localization for stage cards |
-| Participant stage rankings, stage/cumulative positions, totals and leaderboard indexes | [Rankings](rankings.md) | Tournaments for participants/stages; predictions for result semantics |
+| Language selection, translations, errors, dates, numbers, currency | [Localization](localization.md) | [Frontend](../frontend.md#shared-ui-and-notifications) |
+| Registration, login, JWT, refresh, logout, password recovery | [Auth](auth.md) | Users for registration, Email for delivery, [client sessions](../frontend.md#api-and-sessions) |
+| SMTP configuration, TLS, MIME, login and recovery mail, test sends | [Email](email.md) | Auth for delivery timing and failures |
+| Profiles, avatars, CurrentUser, roles, selection storage | [Users](users.md) | Auth, Teams, Tournaments |
+| Teams, countries, filters, favorite lookup, logos and reference seeds | [Teams](teams.md) | Users for favorite writes |
+| Listing, selection, active participation, prizes, stages and seeds | [Tournaments](tournaments.md) | Users for profile writes, Predictions for stage access |
+| Fixtures, scheduling, scores, lock times and match seeds | [Matches](matches.md) | Tournaments, Teams |
+| Stage list and editor, countdowns, single and batch saves, partial failures, drafts, result fields and fixtures | [Predictions](predictions.md) | Tournaments, Matches, Teams, Localization |
+| Stage and cumulative positions, totals, leaderboard indexes | [Rankings](rankings.md) | Tournaments, Predictions |
 
-For selection changes read users and tournaments. For registration changes read auth and users. For common response or middleware changes, read [architecture](../architecture.md) and affected module contracts. The [frontend README](../../frontend/README.md) covers the shared header, routes, authentication, profile, team picker, tournament selection and prediction stage selection. Consult the relevant module when adding an integration.
-
-Countries remain in teams; participation and prize rules remain in tournaments; roles remain in users. Split them only when independent behavior and task routing justify it. Payments and scoring have no implemented modules yet.
+For shared routing, session state, requests and notifications use the [frontend map](../frontend.md). For common middleware or envelopes use [architecture](../architecture.md#request-flow) and affected contracts. Development seed scoring does not imply a production scoring or payment module.
 
 ## Adding or splitting documentation
 
-Use one `<module>.md` per functional module and the [standard outline](../../docs/ai/skills/memory-workflow.md#module-outline). Add a row here when a new module is implemented. Introduce a directory only when substantial independent subtopics need selective loading; retain a short entry document and update inbound links. Do not create empty module stubs or copy shared architecture into each document.
+Use the [module outline](../../docs/ai/skills/memory-workflow.md#module-outline). Split only when independent behavior warrants separate routing. Keep inbound links working.

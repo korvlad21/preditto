@@ -18,12 +18,10 @@ Quote the complete `NAME=value` argument when passing a test DSN with `?` to `do
 
 For a fresh disposable PostgreSQL container, probe `pg_isready -h 127.0.0.1` inside the container and use the same TCP host for `psql`. A Unix-socket readiness check can succeed against the image's temporary initialization server, then an immediate migration connection can fail when that server stops (`No such file or directory` for the socket). TCP readiness avoids this initialization race; verified with the full migration 1-14 up/down/up cycle on PostgreSQL 18.6.
 
-Normal `up` only applies pending versions. Use a new numbered up/down pair for changes to an applied/shared schema. Every version must have exactly one up and one down file; referenced tables must exist before FKs, and rollback must remove dependents first.
+Normal `up` applies pending versions. Check the [baseline exceptions](../../../backend/migrations/README.md#current-baseline) for edited files, including password recovery. For an applied/shared schema add a new numbered up/down pair. Create referenced tables first and drop dependents first on rollback.
 
 Read the current version and inspect affected objects/data before diagnosing a dirty schema. `force` changes version metadata only: it neither repairs SQL nor restores data. Historical force/drop/renumbering commands in the [archive](../../archive/command-history.md) describe specific old states, not reusable recovery recipes.
 
-Calculate rollback counts from the current version. At current version 12, `down 1` removes prize rules; rolling back version 1 removes users and their data. Stop writers before an authorized rollback. Use disposable PostgreSQL for up/down/reapply verification, never a live database solely to test migrations.
-
-Baseline migrations 4 and 10 were revised for selection storage. An older applied baseline needs an explicit data-preserving transition or deliberate local rebuild; normal `up` cannot reconcile it. Inspect the actual environment before choosing a recovery, and do not infer its state from dated memory.
+Calculate rollback counts from the actual applied version. `down 1` rolls back that version, which can destroy data. Stop writers before an authorized rollback. Verify up/down/reapply with disposable PostgreSQL and check parent data after rollback.
 
 When recreating application services, run concurrent validation in a separate one-off container. An exec-based Go check in the backend was terminated with exit 137 when that service was recreated during stage-seed verification (2026-11-17). The separate test container avoids that lifecycle dependency.

@@ -6,11 +6,7 @@ All responses follow the [shared API contract and client migration guide](respon
 No request body or parameters are required. Send the access JWT in
 `Authorization: Bearer <access_token>`; refresh tokens are not accepted.
 
-`RequireAuth` verifies the token and sets `middleware.UserIDKey` in the Gin context.
-`LoadUser` then calls `UserService.GetUserInfo` once, using that ID, and stores
-a `*model.UserInfo` snapshot in Gin Context. The handler reads it through
-`middleware.CurrentUser(c)` without querying the database. Query parameters and
-request bodies cannot select another user. Responses use `Cache-Control: no-store`.
+Query parameters and request bodies cannot select another account. Responses use `Cache-Control: no-store`.
 
 Example HTTP 200 response:
 
@@ -33,15 +29,7 @@ Example HTTP 200 response:
 }
 ```
 
-`created_at` is the account creation timestamp from `users.created_at`, serialized
-as an RFC 3339 string with fractional seconds when present. It is loaded in the
-existing query and remains available when the profile is missing.
-
-`roles` contains all assigned role codes from `user_roles` joined to `roles`,
-ordered by code. It is always an array: users without assignments receive `[]`.
-Roles are loaded in the same SQL query as the account/profile, including when
-the profile is missing. Returning roles does not add authorization checks or
-change the registration/login response shapes.
+`created_at` is the account creation timestamp, serialized as RFC 3339 with fractional seconds when present. `roles` includes all assigned codes in code order or `[]` if none are assigned. Both fields remain available without a profile. Registration and login have their own response shapes.
 
 Status is returned as stored in `users`, without case conversion. The five profile
 fields preserve SQL NULL as JSON `null`, and empty strings remain empty strings.
@@ -55,24 +43,7 @@ Errors use the shared `{"success":false,"error":"CODE"}` envelope.
 The middleware's existing behavior is retained: account blocking or logout does
 not immediately invalidate an issued access token; no new role checks are added.
 
-`cmd/api/main.go` creates a shared middleware chain with `RequireAuth` followed by
-`LoadUser`. `router.RegisterUserRoutes` receives a protected `/api` group;
-`RegisterTournamentRoutes` receives the same protected group. Registration uses
-the same authentication/loading chain plus RequireRole(admin); login, refresh,
-logout and team-directory routes remain public. `LoadUser` reuses `UserService` and the `UserRepository`
-in `internal/repository/user.go`. A single parameterized query uses a `LEFT JOIN`
-for the profile and an `ARRAY` subquery for role codes; it never
-reads password hashes. `model.UserInfo` is the response shape because the existing
-auth `model.User` does not preserve nullable names or include avatars.
-
-The snapshot is loaded afresh for every authenticated request; selection is not
-stored in JWT or cached between requests. A tournament change committed before
-the query is visible even with the same token. Concurrent changes after the query
-do not alter the current request snapshot. A handler that changes selection must
-update `CurrentUser(c).SelectedTournamentID` after a successful database commit
-so subsequent consumers in the same request see its change. Context is not an
-authorization check for tournament membership. The [tournament selection
-endpoint](tournaments.md#select-a-tournament) updates this snapshot after saving.
+Each authenticated request loads a fresh [snapshot](../../AI_LEARN/modules/users.md#current-user-snapshot). Committed role and [selection changes](tournaments.md#select-a-tournament) are visible on the next request with the same token. Selection alone does not grant membership.
 
 Run HTTP tests from `backend/`:
 
@@ -120,19 +91,9 @@ types, NUL characters, invalid UTF-8, multiple JSON values and oversized bodies
 are rejected. JSON bodies are limited to 16 KiB. Usernames, passwords, status,
 roles, account creation time and selected tournament are preserved.
 
-UserRepository locks the target account/profile and updates `users` and
-`user_info` in one transaction, creating a missing profile. Database uniqueness
-and favorite-team foreign keys provide race-safe validation; a profile failure
-rolls back the email and any inserted profile. Concurrent edits of a target are
-serialized. HTTP 200 returns updated `UserInfo` in the shared `success/data`
-envelope with `Cache-Control: no-store`. After commit, self-updates refresh the
-existing shared snapshot. An admin editing another account keeps their own snapshot.
+Account and profile changes are atomic. A missing profile is created. Concurrent updates to the same target are serialized. Email conflicts are checked before the stored avatar URL. Changing email invalidates pending password recovery for the old address.
 
-The transaction uses `UPDATE users ... RETURNING id`, deletion of password reset records bound to a different email, a profile UPSERT and the
-final `GetUserInfo` query. An upload or a non-null `avatar_url` requires a locked
-read to validate the URL or identify the previous file for cleanup. This is four SQL
-statements normally, or five with that check, excluding BEGIN/COMMIT and the
-middleware's user load. Email conflicts are checked before the stored avatar URL.
+HTTP 200 returns the updated `UserInfo` in the shared `success/data` envelope with `Cache-Control: no-store`. Self-updates refresh the current user's snapshot after commit. Admins editing another account retain their own snapshot.
 
 ### Upload an avatar
 

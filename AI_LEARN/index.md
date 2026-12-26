@@ -1,26 +1,17 @@
 # Project knowledge
 
-Start with the [module index](modules/index.md) and read only the module(s) matching the task. The root [AGENTS.md](../AGENTS.md) owns workflow requirements; this directory stores project facts.
+[AGENTS.md](../AGENTS.md) owns workflow rules. Start with the [module index](modules/index.md) for functional tasks. Read only the sections relevant to the change.
 
-| Need | Read |
+| Need | Source |
 | --- | --- |
-| Functional behavior and source/test entry points | [Modules](modules/index.md) |
-| Layering, shared request flow, persistence boundaries | [Architecture](architecture.md) |
-| Build/test, Docker or database commands | [Command index](commands/index.md) |
-| Swagger generation, UI access and API documentation checks | [Swagger guide](../backend/docs/swagger.md) |
-| Known active risks or incomplete verification | [System state](system_state.md) |
-| Resume the latest significant change | [Current iteration](current_iteration.md) |
-| Explain a past decision or failure | Search `archive/` only for that question |
-
-Exact HTTP contracts live in [backend/docs](../backend/docs); setup lives in the [root README](../README.md) and [frontend README](../frontend/README.md). Avoid duplicating their payload examples and operational recipes in modules. Source wins over stale descriptions; runtime claims require execution evidence.
+| Layer boundaries, requests, transactions, startup | [Architecture](architecture.md) |
+| Routing, sessions, shared UI, notifications | [Frontend](frontend.md) |
+| HTTP envelopes and endpoint guides | [Response contract](../backend/docs/responses.md) |
+| Checks, builds, Docker and PostgreSQL | [Check selection](commands/index.md) |
+| Environment and startup | [Setup](../README.md#development-with-docker-compose) |
+| Unresolved risks or latest handoff | [Active risks](system_state.md) · [Current iteration](current_iteration.md) |
+| Historical decisions | Search [dated iterations](archive/) by subject or [command history](archive/command-history.md) by failure ID or check date |
 
 ## API documentation maintenance
 
-Whenever any API is created, changed or deleted, updating Swagger documentation
-is mandatory in the same change. Keep handler annotations and referenced DTO/model
-schemas accurate for request parameters, required fields and validation, response
-envelopes and nullability, HTTP statuses, error codes and authorization. Remove
-obsolete operations. Run `make swagger` and `make swagger-check`, and commit the
-generated output. Update the owning module and Markdown API contract when their
-documented behavior changes. See the [Swagger guide](../backend/docs/swagger.md)
-for source ownership and the automated drift/route-coverage checks.
+For every API addition, change or removal, update handler annotations, DTO/model schemas and affected [endpoint contracts](../backend/docs). Check parameters, validation, authorization, status codes, errors, envelopes and nullability. Remove obsolete operations. Run `make swagger` then `make swagger-check` and include the generated file in the change. Create a Git commit only when authorized. See [Swagger ownership](../backend/docs/swagger.md#source-ownership).

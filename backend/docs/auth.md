@@ -2,70 +2,11 @@
 
 All responses follow the [shared API contract and client migration guide](responses.md).
 
-The existing Gin entry point wires `handler.AuthHandler` to `service.AuthService`,
-`repository.AuthRepository`, `repository.UserRepository`, and the existing
-`database/sql` PostgreSQL pool.
-`router.RegisterAuthRoutes` owns all auth route declarations and their
-shared request limit and cache headers. The handler owns HTTP binding and responses.
-`UserRepository` in `repository/user.go` owns user/profile writes and user lookups;
-its `AssignRole` method lives in `repository/user_roles.go`.
-`AuthRepository` in `repository/auth.go` owns refresh-session persistence and the
-transaction wrapper. `AuthService` receives both repositories. `InTransaction`
-passes transaction-scoped auth and user repositories backed by the same `sql.Tx`;
-registration, login, and refresh use those instances for all transactional work.
-Registration therefore commits or rolls back the user, profile, role assignment,
-and first refresh session together.
-`auth.TokenManager` owns JWT signing, parsing, and refresh-token hashing.
-
-```text
-HTTP -> Gin handler -> Auth service -> Repository -> PostgreSQL
-                           |
-                           +-> TokenManager -> JWT (golang-jwt/jwt/v5)
-```
-
-The existing `repository.AssignUserRole` is reused. JWTs do not embed roles or
-permissions. Registration runs `RequireAuth -> LoadUser -> RequireRole(admin)`
-before request binding. The role check reuses roles loaded from the database in
-the shared UserInfo snapshot; it performs no additional queries. Login, refresh
-and logout remain public and validate their own credentials.
+See [authentication ownership](../../AI_LEARN/modules/auth.md) for implementation and [client sessions](../../AI_LEARN/frontend.md#api-and-sessions) for token handling.
 
 ## Configuration and startup
 
-Set these environment variables alongside the existing PostgreSQL configuration:
-
-```dotenv
-JWT_ACCESS_SECRET=<independent random secret, at least 32 bytes>
-JWT_REFRESH_SECRET=<different random secret, at least 32 bytes>
-JWT_ACCESS_TOKEN_TTL=15m
-JWT_REFRESH_TOKEN_TTL=720h
-JWT_REFRESH_TOKEN_SHORT_TTL=12h
-```
-
-Generate each secret independently, for example with `openssl rand -hex 32`.
-Never commit actual secrets. `config.Load` validates the API configuration at
-startup: secrets must differ; TTLs must be positive whole seconds; access TTL
-cannot exceed one hour; short refresh TTL must exceed access TTL and be shorter
-than the long refresh TTL. The short TTL defaults to `12h` when unset or empty.
-The existing `JWT_REFRESH_TOKEN_TTL` controls the long and legacy lifetime;
-Compose and the environment example use `720h` (30 days). The seed CLI uses
-`config.LoadPostgres` and does not require JWT secrets.
-
-Apply migration 000009 before running the API. Registration requires the existing
-`participant` role created by the development role seed. The API resolves its ID
-by code; neither user IDs nor role IDs are assumed. Environments using a different
-bootstrap process must provision this role before allowing registration. An
-existing admin account is also required: provision the first admin through the
-development seeds or the deployment's account/role bootstrap process.
-
-From the project root, after configuring `.env`:
-
-```sh
-docker compose run --rm migrate up
-docker compose up -d --build
-```
-
-Compose passes the JWT variables to the API; its normal dependency chain applies
-migrations and development seeds before API startup. JWT secrets have no default.
+Follow [setup](../../README.md#development-with-docker-compose) for independent JWT secrets, access and refresh lifetimes and [migrations](../migrations/README.md#current-baseline). Refresh sessions require migration 9 and password recovery requires the revised migration 17. Provision the participant role and first admin through [development seeds](../seeds/README.md#accounts-and-roles) or deployment bootstrap before registering users.
 
 ## Routes and validation
 
@@ -124,7 +65,7 @@ For example, login accepts
 `{"login":"korvlad21","password":"password","remember_me":false}`.
 Strings, numbers, arrays and objects for this field return 400 `INVALID_REQUEST`.
 Access lifetime, response envelopes and `expires_in` (access lifetime in seconds)
-are unchanged. No frontend or cookie storage is implemented by this API.
+are unchanged. The client manages storage. The API sets no session cookie.
 
 Registration always selects `remember_me = false` on the backend and issues a
 short refresh token. The registration DTO has no `remember_me` field; if a client
@@ -190,22 +131,9 @@ Example response (IDs and JWT placeholders are illustrative):
 }
 ```
 
-The service validates the DTO and calls `bcrypt.GenerateFromPassword` at default
-cost. One PostgreSQL transaction inserts `users` with `status = ACTIVE` and obtains
-its ID with `RETURNING id`, inserts `user_info`, assigns `participant`, and stores
-the first refresh session. Profile defaults supply `updated_at` and a null avatar.
-Any error, including token/session creation or role assignment, rolls back all
-four records. Tokens are returned only after commit.
+Registration creates an ACTIVE account, profile with null avatar, participant role assignment and first refresh session atomically. A uniqueness conflict or invalid favorite team rolls back registration. Only committed accounts receive tokens.
 
-The response's user and tokens belong to the newly created participant, not to
-the admin making the request. An admin client must retain its own session.
-Role changes committed before the next snapshot query are respected even when
-the caller reuses the same access token. Existing account-status/access-token
-revocation policy is unchanged; this endpoint adds a role check only.
-
-Database unique constraints handle competing registrations safely. The favorite
-team foreign key validates existence in the same transaction, including deletion
-races; an invalid team causes the user insert to roll back.
+The returned tokens belong to the new participant. An admin client must retain its own session. Committed role changes take effect on the next request, even with the same access token.
 
 ## Login
 
@@ -226,10 +154,7 @@ mail does not change the HTTP 200 response or token pair. A send may delay the
 response up to the configured SMTP timeout (or request cancellation). Rejected
 login and registration do not send notifications.
 
-The repository looks up username or email using parameterized SQL. The service
-uses `bcrypt.CompareHashAndPassword`; unknown logins also run a bcrypt comparison
-against an unused hash to reduce the timing difference. Wrong passwords and
-unknown logins both return exactly:
+Wrong passwords and unknown logins both return HTTP 401 with the following body.
 
 ```json
 {
@@ -271,25 +196,12 @@ expiration, issued-at time, positive user subject, nonempty JTI, and
 explicitly selected login mode; access JWTs do not. Both JTIs are generated
 independently with `crypto/rand`.
 
-Within one transaction the service locks and checks the user, then locks the
-refresh session with `FOR UPDATE` and checks its user, database and JWT expiration,
-revoked state, and SHA-256 hash using constant-time comparison. Expiration is
-checked after lock acquisition, including any wait. Locking the user first follows
-the same parent-first order as cascading user deletion. The service revokes the
-old session, creates a new pair, stores the new hash, and commits. A failed insert or
-commit returns no tokens and rolls back revocation. Concurrent refreshes of the
-same token serialize: exactly one succeeds; later requests receive 401.
+Rotation revokes the previous session and persists its replacement atomically. Concurrent refreshes of the same valid token serialize. Only one succeeds and later attempts receive HTTP 401. See [transaction rules](../../AI_LEARN/modules/auth.md#transactions-and-concurrency).
 
 The client must replace its stored pair after success and serialize refresh
 requests. Old tokens cannot be retried after a committed rotation, even if the
 response was lost. Reuse rejects that token; this implementation does not revoke
 other sessions or implement token-family compromise detection.
-
-`refresh_tokens.id` is the refresh JWT's random JTI. The database stores only the
-32-byte SHA-256 hash of the complete refresh JWT, never the bearer credential.
-`user_id` has a cascading foreign key and an index for future session management;
-`expires_at` has an index for future cleanup. Revoked records remain available;
-no cleanup scheduler is added by this change.
 
 ## Logout and protected endpoints
 
@@ -300,29 +212,11 @@ Content-Type: application/json
 {"refresh_token":"<current refresh JWT>"}
 ```
 
-Logout validates the refresh JWT and stored session/hash, then revokes the session
-under the same row lock. It returns 200 with `{"success":true}`; repeating logout for that
-unexpired revoked token returns the same response. Invalid, missing, or expired tokens
-return 401. A blocked user may still log out. Other login sessions are unaffected.
-The access token remains valid until its short expiration; there is no blacklist.
+Logout revokes the supplied refresh session and returns HTTP 200 with `{"success":true}`. Repeating logout for that unexpired revoked token succeeds. Missing or empty `refresh_token` fails request validation (400 `INVALID_REQUEST`). An invalid or expired credential returns 401 `INVALID_TOKEN`. A blocked user may still log out. Other sessions remain valid.
 
-The protected `POST /api/user/get_user_info` endpoint returns the authenticated
-user's account and nullable profile; see [the user API contract](user.md).
-Routes requiring the shared current-user snapshot use the same chain as the API entry point:
+See [the user API contract](user.md) for the authenticated profile.
 
-```go
-protected := router.Group("/api", middleware.RequireAuth(tokens), middleware.LoadUser(userService))
-```
-
-Here `userService` implements UserInfoLoader. RequireAuth alone establishes token identity;
-LoadUser then loads the profile snapshot for handlers using CurrentUser. See the
-[users module](../../AI_LEARN/modules/users.md#current-user-snapshot).
-
-Clients send `Authorization: Bearer <access JWT>`. RequireAuth validates the access
-key, HS256, required claims, expiration, and `token_type = access`, then stores an
-`int64` under `middleware.UserIDKey` (`"user_id"`) in the Gin context. It does not
-query PostgreSQL or apply roles. A status change therefore prevents new login and
-refresh but does not immediately invalidate existing access JWTs.
+Send `Authorization: Bearer <access JWT>`. Access credentials require the access key, HS256, valid claims and `token_type = access`. Blocking prevents new login and refresh but does not immediately invalidate issued access tokens. The [user snapshot](../../AI_LEARN/modules/users.md#current-user-snapshot) provides current roles.
 
 ## Errors
 
@@ -342,29 +236,6 @@ in responses. PasswordHash also has a defensive `json:"-"` model tag.
 
 ## Verification
 
-From `backend`, select the affected auth packages:
-
-```sh
-go test -mod=readonly -race -count=1 ./internal/auth ./internal/config ./internal/repository ./internal/service ./internal/handler ./internal/middleware ./internal/router
-go vet -mod=readonly ./internal/auth ./internal/config ./internal/repository ./internal/service ./internal/handler ./internal/middleware ./internal/router
-```
-
-Set `PREDITTO_AUTH_TEST_DSN` to a disposable PostgreSQL database URL for HTTP
-integration coverage. Auth tests create isolated schemas, apply migrations and
-remove them afterward; the database account needs schema-creation privileges.
-Each pooled connection uses the same isolated search path for concurrent requests.
-Without the DSN, database scenarios explicitly skip.
-
-Seed integration checks separately require `PREDITTO_SEED_TEST_DSN`. See the
-[Go runbook](../../AI_LEARN/commands/topics/go.md) for full-suite prerequisites
-and the known seed timestamp assertion failure under race instrumentation.
-
-Coverage includes the requested register/login/refresh/logout/middleware cases,
-minimal JWT claims, wrong algorithms and signatures, wrong token types signed
-with the correct key, missing/expired/tampered sessions, nonsequential IDs,
-admin-only registration (401/403, no writes on denial, multiple roles and role
-revocation with the same token), registration rollback at multiple stages,
-rotation rollback, concurrent rotation,
-and migration 000009 down/up.
+See [auth verification](../../AI_LEARN/modules/auth.md#verification) for targeted tests and [Go prerequisites](../../AI_LEARN/commands/topics/go.md#postgresql-test-prerequisites) for disposable PostgreSQL. Include the configuration package for TTL or secret validation changes.
 
 JWT parsing options follow the [golang-jwt documentation](https://golang-jwt.github.io/jwt/usage/parse/).

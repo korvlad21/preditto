@@ -15,3 +15,7 @@ swagger-check:
 	cd backend; $(SWAG) $(SWAG_FLAGS) --output "$$output"; \
 	diff -u docs/swagger/docs.go "$$output/docs.go"
 	cd backend && go test -mod=readonly ./cmd/api -run Swagger -count=1
+
+.PHONY: docs-check
+docs-check:
+	python3 docs/ai/check_docs.py

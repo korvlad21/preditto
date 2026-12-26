@@ -59,7 +59,7 @@ dependencies. No global `swag` install is needed. `SWAG_VERSION` in the
 [Makefile](../../Makefile) matches the runtime swag version in
 [go.mod](../go.mod). Update them together deliberately.
 
-`make swagger` generates only [swagger/docs.go](swagger/docs.go). Commit it with
+`make swagger` generates only [swagger/docs.go](swagger/docs.go). Include it with
 the source changes. The imported package serves the JSON specification at
 `/swagger/doc.json`; separate checked-in JSON/YAML copies are unnecessary.
 Generation has no timestamp. Never edit generated output by hand.
@@ -69,8 +69,10 @@ without modifying the checkout, then tests route coverage, JWT metadata and the
 development gate against the actual application composition. It detects both
 missing and obsolete routes, including service/demo routes. The
 [GitHub Actions workflow](../../.github/workflows/swagger.yml) runs this on pushes
-and pull requests. Semantic changes still require updating annotations: byte
-comparison cannot infer changed business behavior from a handler implementation.
+and pull requests. It also runs [`make docs-check`](../../AI_LEARN/commands/index.md#documentation)
+to compare methods and paths with endpoint guides. Start a line or heading with
+a code span like `POST /api/example`, or use the [Auth table format](auth.md#routes-and-validation).
+Review payloads and business semantics against handlers separately.
 
 ## Source ownership
 

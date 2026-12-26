@@ -1,51 +1,50 @@
 # Project knowledge workflow
 
-Use for module research, documentation changes or significant handoffs. [AGENTS.md](../../../AGENTS.md) owns mandatory maintenance and the analysis-only exception.
+Follow [AGENTS.md](../../../AGENTS.md) for authorization and maintenance triggers. Analysis-only work reports discrepancies without editing files.
 
 ## Load and verify
 
-Select the module through the [module index](../../../AI_LEARN/modules/index.md). Follow its source map into the affected routes, handlers, services, repositories, models, migrations, seeds and tests. Inspect related frontend behavior when relevant. Work in focused passes; do not load the entire repository.
-
-Use code for implementation facts, SQL for constraints and confirmed execution for runtime facts. Separate current behavior, limitations and proposed work. Record a source/schema review date without implying tests ran. Report documentation drift during analysis; correct it during authorized implementation when relevant.
+Choose a [functional owner](../../../AI_LEARN/modules/index.md). Follow its source map to the relevant callers, tests, SQL and client behavior. Separate implementation facts, confirmed execution and proposals. Load only the necessary sections.
 
 ## Module outline
 
-Use one file per implemented functional module. Omit empty or inapplicable sections; link exact contracts and shared procedures instead of duplicating them.
+Use one English document per implemented module. Use these headings when applicable and omit empty sections. Link [endpoint contracts](../../../backend/docs) and [check procedures](../../../AI_LEARN/commands/index.md) instead of copying them.
 
 ```markdown
 # Module name
 
-Reviewed: YYYY-MM-DD; state whether source inspection or runtime verification.
+Reviewed YYYY-MM-DD against the named sources or checks. State the scope of execution.
 
-## Purpose and API
-Ownership, task triggers, routes/access requirements and link to exact API contract.
+## Purpose and ownership
+Boundaries, task triggers and contract links.
 
-## Business behavior
-Validation, state transitions, filters, ordering, null/empty semantics, errors,
-transaction/concurrency rules and boundaries that are easy to misunderstand.
+## Business rules
+Authorization, state transitions, errors, edge cases and frontend behavior.
 
-## Sources, models and persistence
-Links to routes, handlers, services, repositories, DTOs/models and migrations;
-owned tables, keys, important constraints and deletion behavior.
+## Source map
+Direct links to entry points, implementation, consumers and models.
+
+## Data and constraints
+Owned schema, keys, enforced rules and deletion behavior.
 
 ## Dependencies and limitations
-Related modules, seed identity/repeat-run rules, frontend integration status,
-implemented constraints versus known gaps. No invented future features.
+Other owners, concurrency limits, seed identity and repeat behavior.
 
 ## Verification
-Existing tests and relevant commands, required fixtures/DSNs, known skips/limits.
+Tests, prerequisites, expected outcomes and gaps.
 ```
 
-The [tournaments document](../../../AI_LEARN/modules/tournaments.md) is a concrete example. Keep field-by-field payloads in API contracts and operational commands in their owning guides. Split a large module only when independent task paths need selective loading.
+Use [Teams](../../../AI_LEARN/modules/teams.md) as an example. Keep stable headings for inbound links. An edit date alone says nothing about verification.
 
-## Update and register
+## Consistency check
 
-Update the owning module alongside changed facts; register newly implemented modules in the index. Update architecture only for shared boundaries, and rules/skills only for reusable procedure changes. Avoid copying the same rule across these layers.
+1. Identify the changed fact and its canonical owner. For a new module add a row with task triggers and dependencies to the module index.
+2. Search active documents for the affected symbol, route, old behavior or assumption. Check relevant indexes, shared architecture, client consumers and active risks. Follow [API maintenance](../../../AI_LEARN/index.md#api-documentation-maintenance) for API changes.
+3. Update only affected statements and links. Prefer links to a specific section for shared facts. Preserve dated historical evidence.
+4. Run [documentation checks](../../../AI_LEARN/commands/index.md#documentation) and inspect the diff. Verify source names, SQL constraints, commands and runtime claims manually. Check for accidental secrets and unrelated changes.
 
-Store project-reusable knowledge in `AI_LEARN`; local environment/private details in ignored `AI_USER_LEARN`. Summarize findings with artifact links rather than raw logs. Never promote a hypothesis to a confirmed fact.
+## State and handoff
 
-Keep `system_state.md` for active risks/next steps. Replace `current_iteration.md` only for a significant handoff and preserve useful prior findings once, in a thematic document or archive. Do not archive every small edit or append completed tasks to startup files. Historical records must remain visibly dated and outside default context.
-
-## Validate
-
-Before completion, check strict UTF-8, Markdown target paths/anchors, navigation to new modules, source names, routes, schema constraints and test prerequisites. Check inbound references when moving/removing files. Review the diff for duplicated rules, stale current-state claims, secrets and accidental application changes. Report source inspection and executed tests separately.
+- [Active risks](../../../AI_LEARN/system_state.md) holds unresolved risks with evidence and a next action. Remove resolved items.
+- [Current iteration](../../../AI_LEARN/current_iteration.md) holds one significant handoff. Replace it on the next one. Preserve useful prior facts once in the owning module or dated archive.
+- Keep reusable command lessons in their topic and private observations in ignored `AI_USER_LEARN`. Avoid per-task logs and automatic archive creation.

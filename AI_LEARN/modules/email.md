@@ -1,19 +1,14 @@
 # Email sending
 
-Reviewed: 2026-10-27. Local SMTP fixture tests passed with race detection; backend
-unit tests and vet passed. No real Mail.ru delivery was attempted.
+Reviewed 2026-12-26 against the sender, call sites, dependencies and test sources.
 
-## Purpose and entry points
+## Purpose and ownership
 
-Owns SMTP transport and MIME composition for individual messages. Read this for
-mail configuration, TLS/authentication, SMTP errors or test sends. There is no
-dedicated email HTTP API or database persistence. Successful login sends a notification from the auth handler. Password recovery uses the same sender after the code transaction commits in a bounded background task. Account
-registration and credentials remain owned by [auth](auth.md).
+Owns SMTP configuration, transport and MIME composition. There is no dedicated mail API or database. [Auth](auth.md) owns when mail is requested. [Login](../../backend/internal/handler/auth.go) sends synchronously after commit. Disabled mail is ignored and delivery errors are logged without failing login. [Recovery](../../backend/internal/handler/password_reset.go) sends in a bounded background task after code persistence. Registration sends nothing.
 
-The [setup guide](../../README.md#smtp-email) contains environment settings and
-the explicit CLI test command. Compose loads `.env`; Go reads process environment.
+See [setup and explicit CLI sending](../../README.md#smtp-email).
 
-## Behavior and constraints
+## Business rules
 
 - `mailer.New(config.MailConfig)` validates without network access. `Send(ctx,
   Message)` accepts one `To`, nonempty `Subject` and `Text`, and optional `HTML`.
@@ -36,7 +31,7 @@ the explicit CLI test command. Compose loads `.env`; Go reads process environmen
   error or context cancellation/deadline. Never log credentials, full config
   objects, message bodies, or unwrapped server replies.
 
-## Sources and configuration ownership
+## Source map
 
 | Source | Responsibility |
 | --- | --- |
@@ -44,37 +39,13 @@ the explicit CLI test command. Compose loads `.env`; Go reads process environmen
 | [mail.go](../../backend/internal/config/mail.go) | Independent `LoadMail`, validation, disabled default |
 | [config.go](../../backend/internal/config/config.go) | Includes `Mail` in API configuration; rejects invalid enabled settings |
 | [mailtest](../../backend/cmd/mailtest/main.go) | Explicit recipient, optional body flags, no DB/JWT dependency |
-| [Compose](../../docker-compose.yaml), [.env.example](../../.env.example) | Mail.ru defaults, backend-only mail environment and `tools`-profile CLI service |
+| [Compose](../../docker-compose.yaml), [.env.example](../../.env.example) | Mail.ru defaults, backend and `tools`-profile CLI mail configuration |
 
-The API calls `mailer.Configure(cfg.Mail)` once in `cmd/api/main.go`. Handlers
-and services call package-level `mailer.Send` without dependency injection.
-The atomic pointer makes publication and concurrent reads safe; each send takes
-a snapshot of its sender. Invalid configuration leaves the prior sender intact.
-Before configuration, sending returns `ErrDisabled`. Configuration is shared
-process state: tests must restore disabled settings and avoid parallel overrides.
-`mailer.New` remains available for private senders such as the CLI. After successful login,
-the handler sends to `result.User.Email` using the request context. Errors are
-logged but do not fail login; disabled mail is silently ignored. `LoadPostgres`
-remains independent of mail configuration.
-Mail credentials are not passed to seeds, migrations or frontend. No schema change is involved.
+[API startup](../../backend/cmd/api/main.go) calls `mailer.Configure` once. Package-level `Send` takes an atomic snapshot of the sender. Invalid configuration preserves the prior sender. Before configuration it returns `ErrDisabled`. Tests overriding global state must restore disabled settings and avoid parallel overrides. The CLI can use a private sender.
 
-## Dependencies and limits
+## Dependencies and limitations
 
-`github.com/wneessen/go-mail` is pinned at v0.6.2, compatible with the existing
-Go 1.22 directive. Its dependency requirements raise `x/crypto` to v0.33.0,
-`x/text` to v0.22.0 and `x/sys` to v0.30.0. Do not silently replace it with the
-latest version: newer releases may require a newer Go minimum.
-
-The library's dialing context alone does not bound the whole SMTP exchange;
-the module closes its owned connection on cancellation. The library wraps send
-errors in `mail.SendError`, so SMTP status extraction uses its `ErrorCode()` as
-well as `textproto.Error` for connection/authentication failures. It also sends
-RSET after accepting DATA; `Msg.IsDelivered()` distinguishes a subsequent reset
-failure from a failed submission. Keep these behaviors covered when upgrading.
-
-Production delivery requires authorized provider credentials/sender, working
-outbound SMTP and domain setup appropriate to the provider. The local fixture
-tests do not establish delivery through Mail.ru or the configured deployment.
+[go.mod](../../backend/go.mod) owns the supported Go and go-mail versions. When upgrading, verify cancellation throughout SMTP, extraction of `SendError.ErrorCode()` and `textproto.Error` and `Msg.IsDelivered()` after a failed post-acceptance reset. Mail settings go only to the backend and explicit mailtest service. Local fixtures cannot establish provider delivery.
 
 ## Verification
 
@@ -83,7 +54,6 @@ unconfigured/disabled default, preserving the sender after invalid configuration
 local TLS delivery through package-level Send, and concurrent Configure/Send.
 Handler PostgreSQL tests use disabled mail or a loopback TLS failure to verify
 that rejected login does not attempt sending and SMTP failure preserves tokens.
-
 
 [SMTP tests](../../backend/internal/mailer/mailer_test.go) use an isolated loopback
 server and trusted test certificate. They cover implicit TLS, mandatory STARTTLS,

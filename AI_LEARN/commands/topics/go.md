@@ -53,7 +53,7 @@ test with a developer's credentials.
 
 The [user seed integration test](../../../backend/seeds/test/users_postgres_test.go) checks profile timestamps against a fixed ten-second window. PostgreSQL CURRENT_TIMESTAMP uses the transaction start, before bcrypt work for all seeded users. Race instrumentation exceeded the window in the recorded 2026-10-17 run, producing `recent=false` despite correct fields.
 
-The ordinary full suite with both DSNs passed in that historical run. Removing `-race` avoids that recorded timing failure but does not repair the test or establish full race coverage. Use targeted auth/HTTP race checks for their behavior; reliable seed race coverage requires separately changing the time assertion to bounds tied to the seed execution. [Historical evidence](../../archive/command-history.md#go-failure-20261017-001).
+Use targeted auth/HTTP race checks for their behavior. Reliable seed race coverage needs bounds tied to the seed execution. A run without `-race` cannot establish race coverage. [Historical evidence](../../archive/command-history.md#go-failure-20261017-001).
 
 <a id="failure-20260912-001"></a>
 ## Driver initialization lesson
@@ -62,10 +62,7 @@ Do not assume `sql.Open` validates all driver configuration or connects. Inspect
 
 ## Swagger generation and drift checks
 
-From the repository root, run `make swagger` after API annotation/schema changes
-and `make swagger-check` before completion. The latter compares temporary output
-and tests actual route coverage, security metadata and environment gating without
-PostgreSQL. See the [Swagger guide](../../../backend/docs/swagger.md).
+Follow the [Swagger generation and check guide](../../../backend/docs/swagger.md#generate-and-check). For a local route and environment check without regeneration or PostgreSQL, run `go test -mod=readonly -count=1 ./cmd/api -run '^TestSwagger'` from `backend/`.
 
 Verified generator lessons: scan actual Go package directories discovered with
 `go list`, rather than the package-less `internal/` directory; otherwise aliased

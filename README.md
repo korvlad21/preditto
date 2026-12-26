@@ -1,6 +1,6 @@
 # Preditto
 
-Go/Gin/PostgreSQL backend with a React/TypeScript/Vite frontend. The API implements authentication, current-user profiles, teams/countries and tournament listing/selection. The frontend currently contains routing with a shared app header, a home page, a profile page, login/registration screens backed by the real auth API, a favorite-team picker loading teams from the API, and static team logos.
+Preditto combines a Go/Gin/PostgreSQL API with a React/TypeScript/Vite client. Users can sign in, recover passwords, edit profiles, choose a tournament and submit predictions individually or in batches. Admins can register accounts. See the [system map](AI_LEARN/architecture.md) and [frontend architecture](AI_LEARN/frontend.md).
 
 ## Development with Docker Compose
 
@@ -126,6 +126,7 @@ database commit and define their own retry/recovery policy.
 - [Architecture and module navigation](AI_LEARN/index.md).
 - [AI contributor instructions](AGENTS.md).
 - [Preditto code review](.agents/skills/preditto-code-review/SKILL.md). In Codex, try `$preditto-code-review Review my local changes` or `$preditto-code-review Review the current branch against main`.
-- [API response contract](backend/docs/responses.md), [auth](backend/docs/auth.md), [users](backend/docs/user.md), [teams/countries](backend/docs/teams.md), [tournaments](backend/docs/tournaments.md).
+- [API response contract and endpoint guides](backend/docs/responses.md).
+- Run `make docs-check` to check Markdown and module links with Python 3 and Git.
 - [Backend test prerequisites and known limits](AI_LEARN/commands/topics/go.md).
 - [Frontend setup, scripts and current integration status](frontend/README.md).

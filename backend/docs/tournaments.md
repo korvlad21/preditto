@@ -52,22 +52,9 @@ Each object contains exactly these fields:
 | `is_participate` | Boolean indicating whether the authenticated user actively participates in this tournament. Always present. |
 | `is_selected_tournament` | Whether the ID matches the authenticated user's selected tournament |
 
-`RequireAuth` and `LoadUser` protect both routes using the shared middleware chain.
-`TournamentHandler` reads `middleware.CurrentUser`; no additional user query is
-made. Selection is evaluated from the current request's profile snapshot, so
-changes appear on the next request with the same access token. A null selection
-or missing profile produces `false` for every tournament. Responses use
-`Cache-Control: no-store`.
+Both operations use the authenticated profile snapshot. A missing profile or null selection makes all selection flags false. Committed changes are visible on the next request with the same token. Responses use `Cache-Control: no-store`.
 
-`TournamentService` normalizes `all` and sets the selection flag.
-`TournamentRepository` reads the list in one parameterized query. Three prize
-joins each match at most one row using the `(tournament_id, place)` primary key;
-active participant counts are grouped before joining to avoid multiplying rows.
-Participation filtering uses a correlated `EXISTS` or `NOT EXISTS` in that same
-query, matching the current user and active participation status without changing
-the participant counts or response fields.
-The model is the response shape, following the teams API pattern; the request
-DTO only binds the JSON body.
+Participation filters select tournaments without reducing their active participant counts. Missing prize percentages are null. See [listing and aggregation](../../AI_LEARN/modules/tournaments.md#business-rules) for implementation details.
 
 Invalid authentication returns HTTP 401 (`UNAUTHORIZED`); a missing user returns
 404 (`USER_NOT_FOUND`). Binding errors return 400 (`INVALID_REQUEST`), and
@@ -118,20 +105,7 @@ code, for example:
 | 500 | `TOURNAMENT_UPDATE_FAILED` | Selection could not be saved |
 | 500 | `INTERNAL_ERROR` | User loading, participation lookup or tournament lookup failed, or user context is unavailable |
 
-The router receives the same protected group as the user routes, with
-`RequireAuth` before `LoadUser`. All handler and middleware errors use
-`response.AbortError`. Internal database details are never exposed.
-
-`TournamentService.SelectTournament` reuses the active participant lookup for the
-authenticated user and requested tournament. When no active row matches, it
-checks tournament existence to distinguish 403 from 404.
-`UserRepository.UpdateSelectedTournament(ctx, userID, tournamentID *int64)` in
-`repository/user.go` updates only the existing `user_info` row; `nil` writes SQL
-NULL for future reset operations. Zero affected rows return `ErrNotFound`.
-The selected-tournament foreign-key violation maps to `ErrTournamentNotFound`,
-covering deletion between the participant lookup and update. No profile is created
-implicitly. The handler updates the shared user snapshot only after the write
-succeeds; subsequent requests load the selection afresh with the same token.
+A missing profile is never created implicitly. A tournament deleted before the write can result in `TOURNAMENT_NOT_FOUND`. Failed selections leave the stored selection and current request unchanged. See [selection and participation](../../AI_LEARN/modules/tournaments.md#participation-and-selection) for the distinction between selection and prediction access.
 
 Run the selection tests with the same disposable database configuration:
 

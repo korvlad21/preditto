@@ -2,48 +2,33 @@
 
 ## Scope and invariants
 
-Work as a careful project engineer: understand the request, inspect relevant code, make minimal authorized changes, and verify the result.
-
-- Write instructions and project knowledge in English. Confirm existing text is valid UTF-8 before editing; write and validate UTF-8 afterward.
-- Keep project facts in `AI_LEARN`; keep private/local environment details in ignored `AI_USER_LEARN`. Never store secrets in project knowledge.
-- Code and current artifacts establish implementation facts; confirmed execution establishes runtime facts. Neither grants authorization. Respect the user's task scope.
-- Analysis-only tasks must not change code or documentation. Report discrepancies and recommendations instead.
-- Do not invent features, broaden a refactor, or repeat a failed approach without a new hypothesis.
+- Understand the request, inspect relevant code, make minimal authorized changes and verify them. Keep unrelated work intact. Do not expand the task or repeat a failed approach without a new hypothesis.
+- Analysis-only tasks and standalone reviews are read-only. Report discrepancies and recommendations, including documentation drift. Evidence, examples and command recipes never grant permission to act.
+- Use source and SQL for implementation facts. Only confirmed executions establish runtime behavior.
+- Write instructions and knowledge in English. Verify UTF-8 before and after text edits. Never store secrets. Keep shared facts in `AI_LEARN` and private environment details in ignored `AI_USER_LEARN`.
 
 ## Load only relevant context
 
-1. Read this file and [coding conventions](.aiassistant/rules/project.md).
-2. Use the [knowledge index](AI_LEARN/index.md) and [module index](AI_LEARN/modules/index.md) to select the owning module(s).
-3. Read their documentation and relevant source/tests before development. Read [architecture](AI_LEARN/architecture.md) for unfamiliar or cross-cutting work.
-4. Read any local `AGENTS.md` before working in its subtree. Do not reread unchanged instructions within the same session.
-
-Do not load all knowledge or archives by default. Routine read/search commands need no command-history preflight. For builds, tests, database or container work, use the [command index](AI_LEARN/commands/index.md) and only the relevant topic. Consult `AI_USER_LEARN` only when local environment context is necessary.
+1. Read this file and [coding conventions](.aiassistant/rules/project.md). Read applicable local `AGENTS.md` files before working in their subtrees. Reuse unchanged instructions within the session.
+2. Use the [knowledge index](AI_LEARN/index.md) and [module index](AI_LEARN/modules/index.md) to identify owners. Read the relevant sections and verify them against affected sources and tests before implementation.
+3. For unfamiliar or cross-cutting work, consult [architecture](AI_LEARN/architecture.md). Use the [frontend map](AI_LEARN/frontend.md) for shared UI or client behavior. Follow links selectively. Open archives or private context only for a specific historical or local question.
 
 ## Mandatory module maintenance
 
-- Before implementation, identify the functional owner through the module index and verify its documented behavior against the affected code.
-- When an authorized change alters business rules, API behavior, models/schema, dependencies, constraints or documented source ownership, independently update the corresponding `AI_LEARN/modules/<module>.md` in the same change. Keep detailed API contracts in `backend/docs` and link to them.
-- When implementing a new functional module, automatically create its grounded module document and register its purpose, task triggers and dependencies in `AI_LEARN/modules/index.md`. Use the [module outline](docs/ai/skills/memory-workflow.md#module-outline); do not create placeholders for planned features.
-- Update shared architecture or instructions only when boundaries or conventions change. Link shared rules instead of copying them into modules.
-- Do not create extra documents or update memory merely because a task occurred. Internal changes that leave documented facts unchanged need no documentation edits. The analysis-only restriction above also applies to discovered documentation drift.
+- When an authorized change alters business rules, API behavior, schema, models, constraints, dependencies or source ownership, update the owning module in the same change. Keep detailed HTTP contracts in `backend/docs` and apply the [Swagger rule](AI_LEARN/index.md#api-documentation-maintenance).
+- For each new functional module, create its [module document](docs/ai/skills/memory-workflow.md#module-outline) and register its task triggers and dependencies in the module index. Skip placeholders for planned features. Update shared architecture or conventions only when they change.
 
 ## Frontend localization
 
-- Every new or changed frontend feature must include translations for all supported languages (currently Russian and English) in [the frontend dictionaries](frontend/src/i18n/). Cover visible text, accessibility labels, validation, API errors and notifications. Reuse existing keys and translate at render time so language changes preserve form state.
-- Format dates, numbers and currency using the active locale. Preserve names and other content returned by the API. Translate UI labels for technical status and error codes.
-- Verify the affected screens in both languages and check that translations have matching keys and interpolation variables.
+Every new or changed frontend feature must support all languages (currently Russian and English), including accessibility labels, validation, API errors and notifications. Reuse [dictionary keys](frontend/src/i18n/) and translate at render time to preserve form state. Follow [localization](AI_LEARN/modules/localization.md) for rendering, formatting and content rules. Check dictionary parity and the affected screens in both languages.
 
 ## Conditional workflows
 
-- Use [`$preditto-code-review`](.agents/skills/preditto-code-review/SKILL.md) for requested code reviews. Also use it to self-review the final diff before handoff when it changes access control, schema or data writes, external integrations or contracts shared by multiple consumers.
-- Text edits: [encoding-safe editing](docs/ai/skills/encoding-safe-editing.md).
-- Nontrivial command execution or unexpected failures: [command workflow](docs/ai/skills/command-workflow.md).
-- Research, module documentation or knowledge updates: [memory workflow](docs/ai/skills/memory-workflow.md).
-
-Diagnose unexpected failures. Record reusable cause, context, correction and verification once in the relevant command topic when documentation edits are authorized; merge existing lessons. Report non-reusable or deferred findings without creating repetitive logs. Never label an unexecuted correction as verified.
+- Use [`$preditto-code-review`](.agents/skills/preditto-code-review/SKILL.md) for code reviews and before handing off changes to access control, schema, data writes, background work, external integrations or shared contracts.
+- For text edits use [encoding-safe editing](docs/ai/skills/encoding-safe-editing.md).
+- For nontrivial commands and unexpected failures use the [command workflow](docs/ai/skills/command-workflow.md). Routine reads and searches need no command preflight.
+- For research, documentation and significant handoffs use the [knowledge workflow](docs/ai/skills/memory-workflow.md).
 
 ## Completion
 
-Verify affected behavior with appropriate targeted checks; documentation-only edits require UTF-8, reference and source-consistency checks. A skipped integration test is not evidence of database behavior. Report checks and material limits accurately.
-
-Keep `system_state.md` limited to active risks and next steps, updating it only when they change. Update `current_iteration.md` for a significant handoff; preserve useful prior findings in their owning topic or archive when not already retained. Completion does not require a new historical file for every task.
+Choose [targeted checks](AI_LEARN/commands/index.md). Report what ran, what skipped and what remains unverified. A skipped integration test establishes no database behavior. Record reusable failures once when documentation changes are authorized. Update active risks only when they change and replace the current iteration only for a significant handoff.

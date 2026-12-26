@@ -2,6 +2,17 @@
 
 These dated records preserve prior executions, including old module names, migration numbering and environment versions. They are not current runbooks. Use the [command index](../commands/index.md) for current guidance; do not replay historical recovery commands without inspecting the current database.
 
+## Verification history through 2026-12-26
+
+Earlier handoffs reported the following checks against their respective revisions. These records establish no current deployment state.
+
+- 2026-10-22 to 2026-10-24. Disposable PostgreSQL migration checks through the then-current versions covered stage, match, prediction and ranking up/down/reapply. Direct SQL accepted cross-tournament pairs for predictions and rankings. Conditional inserts rejected mismatches.
+- 2026-11-17. Stage seed verification ran in a separate container. A historical schema reconciliation concerned the removed stage closing timestamp. Its version numbering predates the current password-reset migration. Consult the [current baseline](../../backend/migrations/README.md#current-baseline) for existing installations.
+- 2026-11-24. The full Go suite passed with disposable PostgreSQL 18.6. Race-enabled prediction tests in a non-UTC session covered concurrent first writes, calculation, access revocation and lock waits. Swagger generation and coverage passed.
+- 2026-12-11. Password recovery passed race-enabled disposable PostgreSQL tests covering concurrency, expiration, replay, email changes and rollback. A browser run used a local TLS SMTP fixture and verified login with the changed password.
+- 2026-12-21. Browser checks against Go and disposable PostgreSQL covered login, tournament selection and empty/populated stages. Controlled responses exercised errors, retries and countdowns.
+- 2026-12-26. Controlled browser responses covered the stage editor in both languages, mobile and desktop layouts, timing, partial saves, redirects and retries. An earlier test expected Upcoming by default. The revised [tests](../../frontend/tests/tournamentStageCard.test.mjs) check Past first when available and Upcoming otherwise. Both passed in the documentation audit.
+
 # Docker Command Patterns
 
 <a id="pattern-20260912-001"></a>

@@ -1,61 +1,20 @@
 # JSON API Response Contract
 
-This is a breaking change for existing clients of `/api/*`. Deploy compatible
-clients together with the backend. There is no legacy-envelope negotiation.
+Use [Swagger](swagger.md) for the operation list and schemas. The endpoint guides cover [auth](auth.md), [password recovery](auth.md#password-recovery), [users](user.md), [teams and countries](teams.md), [tournaments](tournaments.md) and [predictions](predictions.md).
 
 ## Responses
 
-Success with data:
-
-```json
-{"success":true,"data":{"teams":[]}}
-```
-
-Failure:
-
-```json
-{"success":false,"error":"INVALID_REQUEST"}
-```
-
-Successful operation without data:
-
-```json
-{"success":true}
-```
-
-Success with data has exactly `success` and `data`; when the helper receives
-`nil`, `data` is omitted and only `success` remains. Failures contain `success` and `error`. A [batch save](predictions.md#save-multiple-predictions) returning HTTP 422 also includes `details` for the failed matches. There is no public `message` or nested error object. Public error codes
-are centralized in `internal/response/error.go`. Existing string values are
-preserved; `NOT_FOUND` identifies unmatched API paths and unsupported methods.
-Clients translate these stable codes into Russian, English, or another locale.
-Unknown codes should use a generic localized error fallback.
-
-| Route (POST unless specified) | Success status | `data` |
+| Case | Example body | Client behavior |
 | --- | --- | --- |
-| `/api/auth/register` | 201 | Existing user and token fields |
-| `/api/auth/login` | 200 | Existing user and token fields |
-| `/api/auth/refresh` | 200 | Existing token fields |
-| `/api/auth/logout` | 200 | Omitted |
-| `/api/user/get_user_info` | 200 | Existing account and profile fields |
-| `PUT /api/user/update_user` | 200 | Updated account and profile fields |
-| `/api/teams/get_all_teams` | 200 | `{"teams":[...]}` |
-| `/api/teams/get_team` | 200 | `{"team":{...}}` |
-| `/api/teams/get_favorite_team` | 200 | `{"team":{...}}` |
-| `/api/teams/get_all_countries` | 200 | `{"countries":[...]}` |
-| `/api/tournaments/get_all_tournaments` | 200 | `{"tournaments":[...]}` |
-| `/api/tournaments/select_tournament` | 200 | Omitted |
-| `POST /api/predictions/get_stages` | 200 | Array of [stages with prediction counts](predictions.md) |
-| `/api/predictions/get_stage` | 200 | One [stage with prediction counts](predictions.md#get-one-stage) |
-| `/api/predictions/get_user_predictions` | 200 | Array of [stage matches with teams and the current participant's predictions](predictions.md#get-matches-with-my-predictions) |
-| `/api/predictions/save_predictions` | 200 | Omitted when all matches were saved |
-| `/api/predictions/save_prediction` | 200 | Omitted after a successful [save](predictions.md#save-a-prediction) |
+| Success with data | `{"success":true,"data":{"teams":[]}}` | Read the endpoint's object or array from `data`. |
+| Success without data | `{"success":true}` | `data` is omitted, including for logout, selection and successful saves. |
+| Request accepted | `{"success":true}` | HTTP 202 for recovery requests confirms acceptance only. Delivery is asynchronous. |
+| Failure | `{"success":false,"error":"INVALID_REQUEST"}` | Translate the stable string code with a generic fallback for unknown codes. |
+| [Batch rejection](predictions.md#save-multiple-predictions) | `{"success":false,"error":"PREDICTIONS_BATCH_REJECTED","details":[{"match_id":17,"error":"MATCH_NOT_FOUND"}]}` | HTTP 422 lists failed matches. Other writes may have succeeded. |
 
-Empty collections remain `[]`. Nullable model fields remain `null`; empty strings,
-zeroes, and `false` retain their existing meaning. Business fields are unchanged.
-Status codes remain unchanged except logout, which changes from 204 to 200.
-Responses retain `Content-Type: application/json; charset=utf-8`, existing
-`Cache-Control` / `Pragma` policies, and the `WWW-Authenticate: Bearer` challenge
-for access authentication failures. Endpoint guides list their error codes.
+Empty collections stay `[]`. Preserve nullable fields as `null`, including `data.team` when no favorite is set. Empty strings, zero and false retain their distinct meanings. Failures contain no public message or nested error object. See [error codes](../internal/response/error.go).
+
+Expect JSON content type for API bodies. Preserve endpoint cache headers and the `WWW-Authenticate: Bearer` challenge for access authentication failures.
 
 ## Routing and internal errors
 

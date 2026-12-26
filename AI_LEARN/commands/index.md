@@ -1,13 +1,20 @@
 # Commands and verification
 
-Choose one topic for the operation; routine reads/searches need no historical lookup.
+Select the narrowest checks that cover the behavior. Use the [command workflow](../../docs/ai/skills/command-workflow.md) for nontrivial operations. Routine reads and searches need no preflight.
 
-| Operation | Source and prerequisites |
-| --- | --- |
-| Backend tests, vet, toolchain and database-test skips | [Go](topics/go.md), working directory `backend/` |
-| Compose startup, migrations, seeds and schema recovery | [Docker/PostgreSQL](topics/docker.md), project root |
-| Frontend development/build/lint | [Frontend README](../../frontend/README.md), working directory `frontend/` |
-| Documentation-only changes | Strict UTF-8 decoding, local Markdown paths/anchors, module index coverage, source consistency and `git diff --check`; no application test run required |
-| Unexpected failures or unfamiliar commands | [Command workflow](../../docs/ai/skills/command-workflow.md) |
+| Change | Check | Instructions |
+| --- | --- | --- |
+| Go handlers or services | HTTP contract, errors, middleware and affected packages | [Go](topics/go.md#toolchain-and-targeted-checks) |
+| Authentication | Allow/deny, sessions, rollback, concurrency and race checks | [Auth](../modules/auth.md#verification) |
+| Repository or SQL | Real constraints, failure and transaction paths on disposable PostgreSQL | [Test DSNs](topics/go.md#postgresql-test-prerequisites) |
+| Migration | Up/down/reapply, data preservation and FK order | [Schema checks](topics/docker.md#applied-schema-and-recovery) |
+| Seeds | Identity on repeat runs, restored fields and rollback | [Seed tests](../../backend/seeds/README.md#verification) |
+| API | Endpoint contract, consumers, Swagger and Markdown coverage | [API rule](../index.md#api-documentation-maintenance) · [Docs](#documentation) |
+| Mail | Isolated SMTP, cancellation, errors and delivery timing | [Mail tests](topics/go.md#smtp-module-checks) |
+| Frontend | Relevant Node tests, build, lint and browser scenarios | [Frontend checks](../../frontend/README.md#local-development-and-checks) |
+| Localization | Keys, variables, tags, language switch and form state | [Language checks](../modules/localization.md#verification) |
+| Compose | Project, mounts, dependencies, readiness and target | [Startup](topics/docker.md#startup-and-database-commands) |
 
-Commands below are recipes, not evidence that the current checkout/environment was tested. Read relevant prerequisites and inspect the actual scripts before execution. Historical versions and database repairs are retained in [command history](../archive/command-history.md), outside default context.
+## Documentation
+
+From the root run `make docs-check` (Git and Python 3.8+) and `git diff --check`. The [offline check](../../docs/ai/check_docs.py) covers UTF-8, active local Markdown links and anchors, module registration and HTTP method/path coverage against checked-in Swagger. Review changed facts against source and inspect new files too. Documentation-only changes need no service startup. [Historical commands](../archive/command-history.md) are for investigation only.

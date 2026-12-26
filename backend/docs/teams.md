@@ -39,10 +39,7 @@ Invalid JSON or an incompatible `country` type returns HTTP 400 with the shared
 `INVALID_REQUEST` error envelope. Database errors return HTTP 500 with
 `INTERNAL_ERROR`; database details are logged through Gin and omitted from responses.
 
-The route is registered in `internal/router/team.go` and wired in `cmd/api/main.go`.
-`handler.TeamHandler` binds the request DTO, `service.TeamService` handles `ALL`,
-and `repository.TeamRepository` reads the six columns with a parameterized filter.
-`model.Team` is also the response shape; a separate response DTO is unnecessary.
+See the [team directory module](../../AI_LEARN/modules/teams.md) for query behavior and source ownership.
 
 Run request validation tests from `backend/` with:
 
@@ -92,11 +89,6 @@ JSON return HTTP 400 with `{"success":false,"error":"INVALID_REQUEST"}`.
 A missing team returns HTTP 404 with `{"success":false,"error":"TEAM_NOT_FOUND"}`.
 Database failures return HTTP 500 with `INTERNAL_ERROR`, without database details.
 
-`TeamHandler.GetTeam` validates `GetTeamRequest`, then calls `TeamService.GetTeam`
-and `TeamRepository.GetTeam`. The repository performs one parameterized query
-with `WHERE id = $1` and maps `sql.ErrNoRows` to the shared `repository.ErrNotFound`.
-It shares the six-column projection with the list query.
-
 Run `go test -mod=readonly ./internal/handler -run '^TestGetTeam' -count=1`
 from `backend/`. PostgreSQL cases require `PREDITTO_AUTH_TEST_DSN`; they cover
 exact fields, nullability, full int64 IDs, JSON-body selection and missing teams.
@@ -108,12 +100,7 @@ Validation, method and database-error checks also run without PostgreSQL.
 `Authorization: Bearer <access_token>`. No body or parameters are required;
 request fields cannot choose a user or team.
 
-`RequireAuth` followed by `LoadUser` loads the current account/profile once.
-The handler reads `middleware.CurrentUser(c).FavoriteTeamID`, already selected
-from `user_info.favorite_team_id`, without querying the profile again.
-It shares team retrieval, error mapping and response formatting with `GetTeam`
-through the existing `TeamService.GetTeam` and `TeamRepository.GetTeam` methods.
-There is one team lookup when a favorite ID is present, and none when it is null.
+The authenticated profile determines the favorite. No favorite or a missing profile produces a null team.
 
 HTTP 200 uses exactly the same `data.team` shape as `get_team`, including nullable
 `short_name` and `logo_url`. Responses use `Cache-Control: no-store`.
@@ -143,11 +130,6 @@ Each object contains `id`, `name`, `short_name`, and `created_at`. The timestamp
 uses Go's `time.Time` JSON representation (RFC 3339 with fractional seconds).
 An empty table returns `data.countries: []` with HTTP 200. Database errors use the same HTTP 500
 `INTERNAL_ERROR` envelope as teams, without exposing database details.
-
-`model.Country` is the response shape. `CountryRepository`, `CountryService`, and
-`CountryHandler` follow the teams dependency pattern; no request or response DTO
-is needed. The endpoint shares `internal/router/team.go` and is wired in
-`cmd/api/main.go`.
 
 Country HTTP tests reuse the same isolated PostgreSQL schema fixture:
 
