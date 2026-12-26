@@ -1,0 +1,29 @@
+import type { Team } from './team.ts'
+
+export type MatchTeam = Pick<Team, 'id' | 'name' | 'short_name' | 'logo_url'>
+
+export interface MatchDto {
+  id: number
+  home_score: number | null
+  away_score: number | null
+  scheduled_start_at: string
+  prediction_lock_at: string
+  actual_start_at: string | null
+  finished_at: string | null
+  status: 'scheduled' | 'live' | 'finished' | 'postponed' | 'cancelled'
+}
+
+export interface PredictionDto {
+  id: number
+  home_score: number
+  away_score: number
+  result_type: 'exact_score' | 'outcome' | 'missed' | null
+  awarded_points: number | null
+}
+
+export interface MatchWithPredictionDto {
+  match: MatchDto
+  home_team: MatchTeam
+  away_team: MatchTeam
+  prediction: PredictionDto | null
+}

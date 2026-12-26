@@ -18,7 +18,15 @@ The [header](../../frontend/src/components/AppHeader/AppHeader.tsx) exposes Pred
 
 [StageGroups](../../frontend/src/pages/PredictionsPage/StageGroups.tsx) groups the single stage response locally. All active stages appear above the tabs in API order. Past includes finished and cancelled stages in reverse API order. Upcoming keeps planned stages in API order and opens by default when available. Empty groups have disabled tabs, and the tab bar is omitted when only active stages exist. Each tab previews three cards and keeps its own expansion state when switching tabs or languages.
 
-[TournamentStageCard](../../frontend/src/components/TournamentStageCard/TournamentStageCard.tsx) receives values and a navigation callback. Progress is rounded to the nearest percent and is zero for stages without matches. Visible planned stages with a future opening share a local timer. Expiry removes the countdown without changing the server status or polling. Closing times belong to individual matches. Only stages with at least one match show the button that opens the protected [empty stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) at `/prediction/stage/:stageId`.
+[TournamentStageCard](../../frontend/src/components/TournamentStageCard/TournamentStageCard.tsx) receives values and a navigation callback. Progress is rounded to the nearest percent and is zero for stages without matches. Visible planned stages with a future opening share a local timer. Expiry removes the countdown without changing the server status or polling. Closing times belong to individual matches. Only stages with at least one match show the button that opens the protected stage page.
+
+## Frontend stage editor
+
+Reviewed on 2026-12-26 against the generated Swagger definitions and controlled browser responses. The [stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) at `/prediction/stage/:stageId` loads the stage and the current participant's matches concurrently. Both prediction pages use [PredictionData](../../frontend/src/components/PredictionData/PredictionData.tsx) for profile readiness, selection, participation and retry. Changing user, tournament or stage discards the previous request and drafts.
+
+[PredictionMatchList](../../frontend/src/components/PredictionMatchList/PredictionMatchList.tsx) supports `edit` and `readonly`. Only scheduled matches in active stages are editable in the UI, within the [opening and lock window](../../frontend/src/components/PredictionMatchList/predictionWindow.ts). This UI rule is stricter than the save endpoint for postponed and cancelled matches. Stage cards and match timers use [one clock](../../frontend/src/hooks/useClockUntil.ts). Finished matches show reported results and points in either mode. Missing scores and pending points remain distinct from zero.
+
+Drafts live in the editors. The stage counts and saved predictions come from the server. Both save buttons currently show an availability notice without submitting data.
 
 ## Persistence and constraints
 
@@ -42,7 +50,7 @@ The [development runner](../../backend/seeds/development/seed.go) runs the [pred
 
 ## Verification
 
-The [card and group tests](../../frontend/tests/tournamentStageCard.test.mjs) cover progress, localized match counts, opening countdowns, group ordering, tab counts and previews. See [frontend checks](../../frontend/README.md#local-development-and-checks).
+The [card and group tests](../../frontend/tests/tournamentStageCard.test.mjs) cover progress, localized match counts, opening countdowns, group ordering, tab counts and previews. The [match list tests](../../frontend/tests/predictionMatchList.test.mjs) cover editing windows, time zones, missing and saved predictions, completed results and read-only rendering. See [frontend checks](../../frontend/README.md#local-development-and-checks).
 
 The [prediction seed integration test](../../backend/seeds/test/predictions_postgres_test.go) checks the participant/match pairs, their scores and calculation fields, repeat-run identity and recalculation when a pending match finishes.
 

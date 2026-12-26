@@ -5,7 +5,7 @@ React and TypeScript application built with Vite. [src/main.tsx](src/main.tsx) m
 - `AuthLayout` (full-screen stadium background, no header): `/login` (inside `GuestOnly`: a signed-in user is redirected to `/`), `/register` (inside `RequireAdmin`: only users whose `get_user_info` `roles` contain `admin`; guests go to `/login`, others to `/`), `/forgot-password` (email request, six-digit code verification, and new password on one route). The reset token is held in component state. A completed reset redirects to login with a success notice.
 - [AppLayout](src/components/AppLayout/AppLayout.tsx) (`.app-shell`: fixed navy background with glow gradients, content max-width 1360px, shared [AppHeader](src/components/AppHeader/AppHeader.tsx) with [UserMenu](src/components/UserMenu/UserMenu.tsx)): `/` (home), and behind [RequireAuth](src/auth/RequireAuth.tsx) `/profile` ([ProfilePage](src/pages/ProfilePage/ProfilePage.tsx)), `/tournaments` ([TournamentsPage](src/pages/TournamentsPage/TournamentsPage.tsx)) and `/profile/edit` ([ProfileEditPage](src/pages/ProfileEditPage/ProfileEditPage.tsx)).
 
-The same auth guard protects [prediction stage selection](src/pages/PredictionsPage/PredictionsPage.tsx) at `/predictions` and the empty route `/prediction/stage/:stageId`. The Predictions menu appears after a tournament is selected. See [stage selection behavior](../AI_LEARN/modules/predictions.md#frontend-stage-selection).
+The same auth guard protects [prediction stage selection](src/pages/PredictionsPage/PredictionsPage.tsx) at `/predictions` and the [stage editor](src/pages/PredictionStagePage/PredictionStagePage.tsx) at `/prediction/stage/:stageId`. The Predictions menu appears after a tournament is selected. The editor loads the stage and matches together. Score edits are local and neither save button submits data. See [prediction behavior](../AI_LEARN/modules/predictions.md#frontend-stage-selection).
 
 `/home` and unknown paths redirect to `/`. The app background is `images/app-background.jpg` (served as `/app-background.jpg`, not in the repository yet; the gradients show until it is added). At ≤ 1120px header links show icons only; at ≤ 640px the navigation becomes a fixed bottom tab bar and the header keeps the logo, language selector and user menu.
 
@@ -62,7 +62,7 @@ Defined scripts:
 | `npm run lint` | Existing ESLint configuration |
 | `npm run preview` | Preview the built output locally |
 
-Run `node --test tests/*.test.mjs` to check dictionary parity and stage card rendering. The card tests use Vite in middleware mode with `ws: false` because disabling HMR alone still starts a WebSocket listener. Validate UI changes in the browser as well as with relevant build/lint checks. Project-wide Compose setup is in the [root README](../README.md).
+Run `node --test tests/*.test.mjs` to check dictionary parity, stage cards, prediction windows and match list rendering. The component tests use Vite in middleware mode with `ws: false` because disabling HMR alone still starts a WebSocket listener. Validate UI changes in the browser as well as with relevant build/lint checks. Project-wide Compose setup is in the [root README](../README.md).
 
 ## Assets and API integration
 

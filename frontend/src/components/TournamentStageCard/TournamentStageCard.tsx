@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useClockUntil } from '../../hooks/useClockUntil.ts'
 import { formatCountdown } from '../../i18n/format.ts'
 import type { TournamentStageStatus } from '../../types/tournament.ts'
 import './TournamentStageCard.css'
@@ -13,33 +14,12 @@ interface TournamentStageCardProps {
   onViewMatches: () => void
 }
 
-// Only visible countdowns subscribe. All cards share one clock without re-rendering the grid.
-const clocks = new Set<(now: number) => void>()
-let timer: number | undefined
-
 function OpeningCountdown({ opensAt }: { opensAt: string }) {
   const { t, i18n } = useTranslation()
-  const [now, setNow] = useState(Date.now)
-  const seconds = Math.ceil((Date.parse(opensAt) - now) / 1000)
-  const running = seconds > 0
-
-  useEffect(() => {
-    if (!running) return
-    clocks.add(setNow)
-    timer ??= window.setInterval(() => {
-      const timestamp = Date.now()
-      clocks.forEach((tick) => tick(timestamp))
-    }, 1000)
-    return () => {
-      clocks.delete(setNow)
-      if (!clocks.size) {
-        window.clearInterval(timer)
-        timer = undefined
-      }
-    }
-  }, [running])
-
-  if (!running) return null
+  const deadline = Date.parse(opensAt)
+  const now = useClockUntil(deadline)
+  if (!(deadline > now)) return null
+  const seconds = Math.ceil((deadline - now) / 1000)
   return (
     <div className="stage-card__row">
       <div>

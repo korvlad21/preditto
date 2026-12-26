@@ -1,10 +1,16 @@
 # Current iteration
 
-2026-12-21
+2026-12-26
 
-## Prediction stage selection
+## Prediction stage editor
 
-The [stage selection page](modules/predictions.md#frontend-stage-selection) is available at `/predictions`. The protected stage detail route is intentionally empty. Browser verification used the Go API and disposable PostgreSQL with development data for login, tournament selection, empty and populated stage lists. Controlled responses covered errors, retry and countdown expiry.
+The [stage editor](modules/predictions.md#frontend-stage-editor) loads stage details and matches. Score changes are local. Neither save action calls the API. Controlled browser responses covered both languages, mobile and desktop layouts, opening and locking, loading, empty results and retry. The stage group test for the default upcoming tab already failed before this change.
+
+## Previous iteration · 2026-12-21
+
+### Prediction stage selection
+
+The [stage selection page](modules/predictions.md#frontend-stage-selection) is available at `/predictions`. Browser verification used the Go API and disposable PostgreSQL with development data for login, tournament selection, empty and populated stage lists. Controlled responses covered errors, retry and countdown expiry.
 
 ## Previous iteration · 2026-12-11
 

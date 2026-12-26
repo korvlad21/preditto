@@ -1,0 +1,378 @@
+.prediction-matches {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+
+  ol {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 0;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.48;
+    box-shadow: none;
+    border-color: var(--ui-border);
+  }
+
+  :is(button, input):focus-visible {
+    outline: 2px solid var(--ui-link);
+    outline-offset: 2px;
+  }
+}
+
+.prediction-match {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 238px 104px 156px;
+  grid-template-areas: 'number info editor save badge';
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ui-border);
+  scroll-margin-bottom: 160px;
+  font-size: 15px;
+}
+
+.prediction-match__number {
+  grid-area: number;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border: 1px solid #89a5ff;
+  border-radius: 50%;
+  color: var(--ui-text);
+}
+
+.prediction-match__info {
+  grid-area: info;
+}
+
+.prediction-match__teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  font-weight: 600;
+  color: var(--ui-text);
+
+  & > div {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+}
+
+.prediction-match__time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 5px;
+  font-size: 12px;
+  letter-spacing: normal;
+
+  time,
+  & > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--ui-text-muted);
+  }
+
+  [role="timer"] {
+    white-space: nowrap;
+    color: var(--ui-text);
+  }
+}
+
+.prediction-match__editor {
+  grid-area: editor;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 19px;
+  color: var(--ui-text);
+}
+
+.score-input {
+  display: grid;
+  grid-template-columns: 1fr 42px 1fr;
+  width: calc(50% - 10px);
+  border: 1px solid var(--ui-border);
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: rgba(4, 10, 36, 0.6);
+
+  &:has(input:disabled) {
+    opacity: 0.48;
+
+    button {
+      opacity: 1;
+    }
+  }
+
+  button,
+  input {
+    min-width: 0;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    font: 600 19px/1 var(--ui-font);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input {
+    border-radius: 3px;
+    text-align: center;
+    background: transparent;
+  }
+
+  .score-input__long {
+    font-size: 12px;
+  }
+
+  button {
+    background: rgba(133, 153, 222, 0.14);
+    cursor: pointer;
+    font-weight: 400;
+    font-size: 22px;
+
+    &:first-child {
+      border-radius: 7px 0 0 7px;
+    }
+
+    &:last-child {
+      border-radius: 0 7px 7px 0;
+    }
+
+    &:enabled:hover {
+      background: rgba(47, 107, 255, 0.32);
+    }
+  }
+}
+
+.prediction-match__save.ui-button-outline {
+  grid-area: save;
+  padding: 0 10px;
+  font-size: 14px;
+  height: 40px;
+}
+
+.prediction-badge {
+  grid-area: badge;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border-radius: 18px;
+  background: rgba(133, 153, 222, 0.13);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-align: center;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border: 2px solid;
+    border-radius: 50%;
+  }
+}
+
+.prediction-badge--saved,
+.prediction-badge--exact_score {
+  background: rgba(9, 184, 134, 0.19);
+  color: #62ffd0;
+}
+
+.prediction-badge--outcome {
+  background: rgba(255, 193, 7, 0.15);
+  color: #ffdc76;
+}
+
+.prediction-badge--missed {
+  background: rgba(255, 55, 88, 0.16);
+  color: #ff8196;
+}
+
+.prediction-badge--closed {
+  padding-inline: 3px;
+  text-align: left;
+  text-wrap: balance;
+  background: none;
+  color: #ff788e;
+
+  &::before {
+    display: none;
+  }
+
+  svg {
+    flex: none;
+    width: 21px;
+  }
+}
+
+.prediction-match__result {
+  grid-column: editor-start / save-end;
+  grid-row: editor;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ui-text-muted);
+
+  dd {
+    margin: 3px 0 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ui-text);
+  }
+}
+
+.prediction-matches__footer {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid var(--ui-border-accent);
+  border-radius: 12px;
+  background: #0a1338;
+  box-shadow: 0 -6px 20px rgba(3, 8, 32, 0.45);
+
+  .ui-button-outline {
+    width: min(100%, 314px);
+    min-width: 0;
+    padding: 0 8px;
+    border-top-color: var(--ui-link);
+    background: linear-gradient(180deg, #2465ff, #1924df);
+    font-weight: 600;
+
+    &:enabled:hover {
+      box-shadow: 0 0 20px rgba(47, 107, 255, 0.6);
+    }
+  }
+}
+
+.prediction-matches__notice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+
+  button {
+    display: flex;
+    padding: 5px;
+    cursor: pointer;
+    color: var(--ui-text);
+    border: 0;
+    background: none;
+  }
+}
+
+@container (max-width: 930px) {
+  .prediction-match {
+    grid-template-columns: 32px minmax(238px, 1fr) 110px minmax(160px, 0.65fr);
+    grid-template-areas:
+      'number info info info'
+      '. editor save badge';
+    padding: 16px 0;
+  }
+
+  .prediction-match__time {
+    font-size: 13px;
+  }
+}
+
+@container (max-width: 620px) {
+  .prediction-match {
+    grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-areas:
+      'number time time'
+      'teams teams teams'
+      'editor editor editor'
+      'save save badge';
+    gap: 12px 8px;
+    scroll-margin-bottom: 230px;
+  }
+
+  .prediction-match__number {
+    height: 24px;
+    font-size: 13px;
+  }
+
+  .prediction-match__info {
+    display: contents;
+  }
+
+  .prediction-match__teams {
+    grid-area: teams;
+    align-items: start;
+
+    & > div {
+      flex-direction: column;
+      gap: 5px;
+      text-align: center;
+    }
+  }
+
+  .prediction-match__time {
+    grid-area: time;
+    margin: 0;
+    font-size: 12px;
+    gap: 3px 12px;
+  }
+
+  .score-input button,
+  .score-input input {
+    height: 42px;
+  }
+
+  .prediction-match__result {
+    grid-area: editor;
+    font-size: 12px;
+
+    dd {
+      font-size: 16px;
+    }
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .prediction-match__result + .prediction-badge {
+    grid-column: 1 / -1;
+    justify-self: center;
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .prediction-matches__footer {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    padding: 8px;
+
+    .ui-button-outline {
+      font-size: 15px;
+    }
+  }
+}
