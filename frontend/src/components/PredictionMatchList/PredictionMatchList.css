@@ -272,20 +272,9 @@
   }
 }
 
-.prediction-matches__notice {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 14px;
-
-  button {
-    display: flex;
-    padding: 5px;
-    cursor: pointer;
-    color: var(--ui-text);
-    border: 0;
-    background: none;
-  }
+.prediction-matches__footer p {
+  font-size: 13px;
+  text-align: center;
 }
 
 @container (max-width: 930px) {

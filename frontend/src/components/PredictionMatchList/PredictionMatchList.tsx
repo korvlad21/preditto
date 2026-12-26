@@ -1,19 +1,25 @@
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useClockUntil } from '../../hooks/useClockUntil.ts'
 import { formatCountdown, formatMatchTime } from '../../i18n/format.ts'
-import type { MatchWithPredictionDto, PredictionDto } from '../../types/prediction.ts'
+import type { MatchWithPredictionDto, PredictionScore } from '../../types/prediction.ts'
 import type { TournamentStageDto } from '../../types/tournament.ts'
-import { CalendarIcon, ClockIcon, CloseIcon, LockIcon } from '../Icons/Icons.tsx'
+import { CalendarIcon, ClockIcon, LockIcon } from '../Icons/Icons.tsx'
 import TeamLogo from '../TeamLogo/TeamLogo.tsx'
-import { predictionWindow, secondsRemaining } from './predictionWindow.ts'
+import { editWindow, editorScore, needsSave, predictionErrorKey, savedScore, type EditorMatch } from './predictionEditor.ts'
+import { secondsRemaining } from './predictionWindow.ts'
 import ScoreInput from './ScoreInput.tsx'
 import './PredictionMatchList.css'
 
-type ListProps = { matches: MatchWithPredictionDto[] } & (
-  | { mode: 'edit'; stage: TournamentStageDto }
-  | { mode: 'readonly'; stage?: never }
-)
+interface EditorActions {
+  busy: number | 'all' | 'refresh' | null
+  onChange: (matchId: number, score: PredictionScore) => void
+  onSave: (matchId?: number) => void
+}
+
+type ListProps =
+  | { mode: 'edit'; matches: EditorMatch[]; stage: TournamentStageDto; editor: EditorActions }
+  | { mode: 'readonly'; matches: MatchWithPredictionDto[]; stage?: never; editor?: never }
 
 const Teams = memo(function Teams({ item }: { item: MatchWithPredictionDto }) {
   return (
@@ -48,52 +54,61 @@ function MatchInfo({ item, seconds }: { item: MatchWithPredictionDto; seconds: n
   )
 }
 
-function PredictionStatus({ prediction, closed, changed }: {
-  prediction: PredictionDto | null
+function PredictionStatus({ item, closed, editing }: {
+  item: EditorMatch
   closed?: boolean
-  changed?: boolean
+  editing?: boolean
 }) {
   const { t } = useTranslation()
+  if (item.error) {
+    return <span className="prediction-badge prediction-badge--missed">{t(predictionErrorKey(item.error))}</span>
+  }
   if (closed) {
     return <span className="prediction-badge prediction-badge--closed"><LockIcon />{t('stage.finished')}</span>
   }
-  if (!prediction) return <span className="prediction-badge">{t('predictionStage.none')}</span>
-  return (
-    <span className="prediction-badge prediction-badge--saved">
-      {t('predictionStage.saved')}
-      {changed && ` (${prediction.home_score}:${prediction.away_score})`}
-    </span>
-  )
+  if (editing && needsSave(item)) {
+    return <span className="prediction-badge">{t('predictionStage.unsaved')}</span>
+  }
+  if (!savedScore(item)) return <span className="prediction-badge">{t('predictionStage.none')}</span>
+  return <span className="prediction-badge prediction-badge--saved">{t('predictionStage.saved')}</span>
 }
 
-const ScoreEditor = memo(function ScoreEditor({ item, closed, onSave }: {
-  item: MatchWithPredictionDto
+const ScoreEditor = memo(function ScoreEditor({ item, closed, busy, onChange, onSave }: EditorActions & {
+  item: EditorMatch
   closed: boolean
-  onSave: () => void
 }) {
   const { t } = useTranslation()
-  const { prediction, home_team, away_team } = item
-  const [home, setHome] = useState<number | ''>(prediction?.home_score ?? 0)
-  const [away, setAway] = useState<number | ''>(prediction?.away_score ?? 0)
-  const changed = home !== prediction?.home_score || away !== prediction?.away_score
+  const { match, home_team, away_team } = item
+  const { home_score, away_score } = editorScore(item)
+  const disabled = closed || busy !== null
 
   return (
     <>
       <div className="prediction-match__editor">
-        <ScoreInput team={home_team.name} value={home} onChange={setHome} disabled={closed} />
+        <ScoreInput
+          team={home_team.name}
+          value={home_score}
+          onChange={(value) => onChange(match.id, { home_score: value, away_score })}
+          disabled={disabled}
+        />
         <span aria-hidden="true">:</span>
-        <ScoreInput team={away_team.name} value={away} onChange={setAway} disabled={closed} />
+        <ScoreInput
+          team={away_team.name}
+          value={away_score}
+          onChange={(value) => onChange(match.id, { home_score, away_score: value })}
+          disabled={disabled}
+        />
       </div>
       <button
         type="button"
         className="prediction-match__save ui-button-outline"
-        aria-describedby={`match-teams-${item.match.id}`}
-        disabled={closed}
-        onClick={onSave}
+        aria-describedby={`match-teams-${match.id}`}
+        disabled={disabled || !needsSave(item)}
+        onClick={() => onSave(match.id)}
       >
-        {t('common.save')}
+        {busy === match.id ? <span className="ui-spinner" role="status" aria-label={t('common.saving')} /> : t('common.save')}
       </button>
-      <PredictionStatus prediction={prediction} closed={closed} changed={changed} />
+      <PredictionStatus item={item} closed={closed} editing />
     </>
   )
 })
@@ -130,26 +145,28 @@ const MatchResult = memo(function MatchResult({ item }: { item: MatchWithPredict
       {finished && prediction ? (
         <span className={`prediction-badge prediction-badge--${result}`}>{t(`predictionStage.${result}`)}</span>
       ) : (
-        <PredictionStatus prediction={prediction} />
+        <PredictionStatus item={item} />
       )}
     </>
   )
 })
 
-export default function PredictionMatchList({ matches, mode, stage }: ListProps) {
+export default function PredictionMatchList({ matches, mode, stage, editor }: ListProps) {
   const { t, i18n } = useTranslation()
-  const [showNotice, setShowNotice] = useState(false)
-  const showLocalOnly = useCallback(() => setShowNotice(true), [])
   const { rows, lastLock } = useMemo(() => {
     const rows = matches.map((item) => ({
       item,
-      window: mode === 'edit' ? predictionWindow(stage, item.match) : null,
+      window: mode === 'edit' ? editWindow(stage, item) : null,
     }))
     return { rows, lastLock: rows.reduce((last, row) => Math.max(last, row.window?.locksAt ?? 0), 0) }
   }, [matches, mode, stage])
   const now = useClockUntil(lastLock)
   const hasEditors = mode === 'edit' && matches.some(({ match }) => match.status !== 'finished')
-  const canSave = rows.some((row) => secondsRemaining(row.window, now) > 0)
+  const pending = rows.filter(({ item, window }) => needsSave(item) && secondsRemaining(window, now) > 0)
+  const includesZero = pending.some(({ item }) => {
+    const score = editorScore(item)
+    return score.home_score === 0 && score.away_score === 0
+  })
 
   return (
     <div className="prediction-matches">
@@ -163,24 +180,22 @@ export default function PredictionMatchList({ matches, mode, stage }: ListProps)
               </span>
               <MatchInfo item={item} seconds={seconds} />
               {mode === 'edit' && item.match.status !== 'finished'
-                ? <ScoreEditor item={item} closed={!seconds} onSave={showLocalOnly} />
+                ? <ScoreEditor item={item} closed={!seconds} {...editor} />
                 : <MatchResult item={item} />}
             </li>
           )
         })}
       </ol>
-      {hasEditors && (
+      {hasEditors && editor && (
         <div className="prediction-matches__footer">
-          {showNotice && (
-            <div className="prediction-matches__notice" role="status">
-              {t('predictionStage.localOnly')}
-              <button type="button" aria-label={t('common.close')} onClick={() => setShowNotice(false)}>
-                <CloseIcon />
-              </button>
-            </div>
-          )}
-          <button type="button" className="ui-button-outline" disabled={!canSave} onClick={showLocalOnly}>
-            {t('predictionStage.saveAll')}
+          {includesZero && <p>{t('predictionStage.includesZero')}</p>}
+          <button
+            type="button"
+            className="ui-button-outline"
+            disabled={!pending.length || editor.busy !== null}
+            onClick={() => editor.onSave()}
+          >
+            {editor.busy === 'all' ? t('common.saving') : t('predictionStage.saveAll')}
           </button>
         </div>
       )}

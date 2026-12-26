@@ -19,6 +19,8 @@ after(() => vite.close())
 const path = '/src/components/PredictionMatchList/'
 const { default: List } = await vite.ssrLoadModule(path + 'PredictionMatchList.tsx')
 const { predictionWindow, secondsRemaining } = await vite.ssrLoadModule(path + 'predictionWindow.ts')
+const { mergePredictions, savedScore, submissions } = await vite.ssrLoadModule(path + 'predictionEditor.ts')
+const { savePrediction, savePredictions } = await vite.ssrLoadModule('/src/api/predictions.ts')
 const { formatMatchTime } = await vite.ssrLoadModule('/src/i18n/format.ts')
 
 const stage = { status: 'active', predictions_open_at: '2026-09-01T16:00:00+04:00' }
@@ -37,7 +39,8 @@ const finished = { ...match, status: 'finished', home_score: 2, away_score: 1 }
 function render(matches, lng = 'ru', mode = 'edit') {
   const i18n = createInstance()
   i18n.init({ lng, initAsync: false, resources: { ru: { translation: ru }, en: { translation: en } } })
-  const props = mode === 'edit' ? { mode, matches, stage } : { mode, matches }
+  const editor = { busy: null, onChange() {}, onSave() {} }
+  const props = mode === 'edit' ? { mode, matches, stage, editor } : { mode, matches }
   return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(List, props)))
 }
 
@@ -77,7 +80,8 @@ test('unsaved and saved zero scores remain distinct, with one bulk action and ti
     { ...fixture, match: { ...match, id: 5, status: 'live' } },
   ]
   const html = render(rows)
-  assert.match(html, /Нет прогноза.*Прогноз сохранён.*Приём прогнозов закрыт/)
+  assert.match(html, /Не сохранён.*Прогноз сохранён.*Приём прогнозов закрыт/)
+  assert.match(html, /Прогнозы 0:0 тоже сохранятся/)
   assert.equal(html.match(/value="0"/g).length, 6)
   assert.equal(html.match(/2 дня 03:15:00/g).length, 2)
   assert.equal(html.match(/Сохранить все прогнозы/g).length, 1)
@@ -117,4 +121,90 @@ test('readonly lists show saved scores and results with no controls, timers or i
   ], 'en', 'readonly')
   assert.match(html, /No prediction.*3 : 1.*2 : 1.*3 : 1.*1 point.*Correct outcome/)
   assert.doesNotMatch(html, /<input|<button|role="timer"|0 : 0/)
+})
+
+const now = Date.parse('2026-09-02T00:00:00Z')
+const zero = { home_score: 0, away_score: 0 }
+const changed = { home_score: 2, away_score: 1 }
+const row = (id, props = {}) => ({ ...fixture, match: { ...match, id }, ...props })
+
+test('single and bulk submissions include untouched zeros, skip unchanged and closed rows and recheck time', () => {
+  const matches = [
+    row(3), row(4, { prediction: saved }), row(5, { prediction: saved, draft: changed }),
+    row(6, { prediction: saved, draft: zero }), row(7, { prediction: { ...saved, awarded_points: 0 }, draft: changed }),
+    row(8, { error: 'PREDICTION_LOCKED' }), row(9, { error: 'MATCH_NOT_FOUND' }),
+    row(10, { error: 'PREDICTIONS_NOT_OPEN' }), row(11, { error: 'PREDICTION_ALREADY_CALCULATED' }),
+    { ...fixture, match: { ...finished, id: 12 } },
+  ]
+  const one = { match_id: 3, ...zero }
+  assert.deepEqual(submissions(stage, matches, 3, now), [one])
+  assert.deepEqual(submissions(stage, matches, 4, now), [])
+  assert.deepEqual(submissions(stage, matches, undefined, now), [one, { match_id: 5, ...changed }])
+  assert.deepEqual(submissions(stage, matches, 3, Date.parse(match.prediction_lock_at)), [])
+})
+
+test('a partial save merges reordered rows by ID, keeps drafts and retries only eligible failures', () => {
+  const matches = [row(3), row(4, { draft: changed }), row(5), row(6, { draft: changed })]
+  const sent = submissions(stage, matches.slice(0, 3), undefined, now)
+  const failures = [{ match_id: 4, error: 'INTERNAL_ERROR' }, { match_id: 5, error: 'PREDICTION_LOCKED' }]
+  const refreshed = [row(6), row(5), row(4), row(3, { prediction: saved })]
+  const merged = mergePredictions(matches, sent, failures, refreshed)
+  assert.deepEqual(merged[0].draft, changed)
+  assert.equal(merged[1].error, 'PREDICTION_LOCKED')
+  assert.deepEqual(merged[2].draft, changed)
+  assert.equal(merged[2].error, 'INTERNAL_ERROR')
+  assert.equal(merged[3].draft, undefined)
+  assert.equal(merged.filter(savedScore).length, 1)
+  assert.deepEqual(submissions(stage, merged, undefined, now), [
+    { match_id: 6, ...changed }, { match_id: 4, ...changed },
+  ])
+})
+
+test('failed refresh preserves acknowledged scores without double counting or retrying writes', () => {
+  const matches = [row(3), row(4, { prediction: saved, draft: changed }), row(5, { draft: changed })]
+  const sent = submissions(stage, matches, undefined, now)
+  const merged = mergePredictions(matches, sent, [{ match_id: 5, error: 'INTERNAL_ERROR' }])
+  assert.equal(merged.filter(savedScore).length, 2)
+  assert.deepEqual(savedScore(merged[1]), changed)
+  assert.deepEqual(submissions(stage, merged, undefined, now), [{ match_id: 5, ...changed }])
+  const latest = [row(3, { prediction: saved }), row(4, { prediction: { ...saved, ...changed } }), row(5)]
+  const afterRead = mergePredictions(merged, [], [], latest)
+  assert.equal(afterRead[0].confirmed, undefined)
+  assert.deepEqual(afterRead[2].draft, changed)
+})
+
+test('authorized save requests use the Swagger bodies and reject ambiguous batch failures', async (t) => {
+  const tokens = { access_token: 'test', refresh_token: 'test', access_expires_at: Date.now() + 60000 }
+  globalThis.window = { sessionStorage: { getItem: () => JSON.stringify(tokens) } }
+  t.after(() => { delete globalThis.window })
+  const requests = []
+  let response
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    requests.push([options.method, path, options.headers.Authorization, JSON.parse(options.body)])
+    return response
+  })
+  const one = { match_id: 3, ...zero }
+  const two = { match_id: 4, ...changed }
+  response = Response.json({ success: true })
+  await savePrediction(one)
+  response = Response.json({ success: true })
+  assert.deepEqual(await savePredictions([one, two]), [])
+  assert.deepEqual(requests, [
+    ['POST', '/api/predictions/save_prediction', 'Bearer test', one],
+    ['POST', '/api/predictions/save_predictions', 'Bearer test', { predictions: { 3: one, 4: two } }],
+  ])
+  const failure = { match_id: 4, error: 'PREDICTION_LOCKED' }
+  const rejected = (details) => Response.json(
+    { success: false, error: 'PREDICTIONS_BATCH_REJECTED', details }, { status: 422 },
+  )
+  response = rejected([failure])
+  assert.deepEqual(await savePredictions([one, two]), [failure])
+  for (const details of [undefined, [], [null], [failure, failure], [{ ...failure, match_id: 99 }]]) {
+    response = rejected(details)
+    await assert.rejects(savePredictions([one, two]), { status: 422, code: 'PREDICTIONS_BATCH_REJECTED' })
+  }
+  response = Response.json({ success: false, error: 'INVALID_REQUEST' }, { status: 400 })
+  await assert.rejects(savePredictions([one, two]), { status: 400, code: 'INVALID_REQUEST' })
+  response = Response.json({ success: false, error: failure.error }, { status: 409 })
+  await assert.rejects(savePrediction(two), { status: 409, code: failure.error })
 })

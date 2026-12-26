@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 // Both scores are nonnegative SMALLINTs in the prediction contract.
@@ -5,18 +6,19 @@ const MAX_SCORE = 32767
 
 interface ScoreInputProps {
   team: string
-  value: number | ''
-  onChange: (value: number | '') => void
+  value: number
+  onChange: (value: number) => void
   disabled: boolean
 }
 
-export default function ScoreInput({ team, value, onChange, disabled }: ScoreInputProps) {
+export default function ScoreInput({ team, value: score, onChange, disabled }: ScoreInputProps) {
   const { t } = useTranslation()
-  const score = Number(value)
+  const [empty, setEmpty] = useState(false)
 
   function change(text: string) {
-    if (text === '') onChange('')
-    else if (/^\d+$/.test(text) && Number(text) <= MAX_SCORE) onChange(Number(text))
+    if (!/^\d*$/.test(text) || Number(text) > MAX_SCORE) return
+    setEmpty(text === '')
+    onChange(Number(text))
   }
 
   return (
@@ -34,11 +36,11 @@ export default function ScoreInput({ team, value, onChange, disabled }: ScoreInp
         inputMode="numeric"
         className={score > 999 ? 'score-input__long' : undefined}
         aria-label={t('predictionStage.goals', { team })}
-        value={value}
+        value={empty ? '' : score}
         disabled={disabled}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => change(event.currentTarget.value)}
-        onBlur={() => onChange(score)}
+        onBlur={() => setEmpty(false)}
       />
       <button
         type="button"

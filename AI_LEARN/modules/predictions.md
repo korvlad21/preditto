@@ -26,7 +26,9 @@ Reviewed on 2026-12-26 against the generated Swagger definitions and controlled 
 
 [PredictionMatchList](../../frontend/src/components/PredictionMatchList/PredictionMatchList.tsx) supports `edit` and `readonly`. Only scheduled matches in active stages are editable in the UI, within the [opening and lock window](../../frontend/src/components/PredictionMatchList/predictionWindow.ts). This UI rule is stricter than the save endpoint for postponed and cancelled matches. Stage cards and match timers use [one clock](../../frontend/src/hooks/useClockUntil.ts). Finished matches show reported results and points in either mode. Missing scores and pending points remain distinct from zero.
 
-Drafts live in the editors. The stage counts and saved predictions come from the server. Both save buttons currently show an availability notice without submitting data.
+The [editor hook](../../frontend/src/pages/PredictionStagePage/usePredictionEditor.ts) coordinates single and batch writes, prevents overlapping submissions and refreshes `get_user_predictions` after success or a batch rejection. [Draft selection and reconciliation](../../frontend/src/components/PredictionMatchList/predictionEditor.ts) use match IDs. New scores default to 0:0 and qualify for submission without input. Unchanged saved scores and unavailable matches are excluded. Counts reflect confirmed predictions. Unsubmitted and rejected drafts survive a refresh.
+
+The [prediction client](../../frontend/src/api/predictions.ts) validates batch failure details before inferring which entries succeeded. The [error dialog](../../frontend/src/pages/PredictionStagePage/PredictionErrors.tsx) lists rejected matches and reasons before any access redirect. A failed read after a confirmed write preserves acknowledged scores and offers a read-only retry. Ambiguous responses trigger a check against server scores.
 
 ## Persistence and constraints
 
@@ -50,7 +52,7 @@ The [development runner](../../backend/seeds/development/seed.go) runs the [pred
 
 ## Verification
 
-The [card and group tests](../../frontend/tests/tournamentStageCard.test.mjs) cover progress, localized match counts, opening countdowns, group ordering, tab counts and previews. The [match list tests](../../frontend/tests/predictionMatchList.test.mjs) cover editing windows, time zones, missing and saved predictions, completed results and read-only rendering. See [frontend checks](../../frontend/README.md#local-development-and-checks).
+The [card and group tests](../../frontend/tests/tournamentStageCard.test.mjs) cover progress, localized match counts, opening countdowns, group ordering, tab counts and previews. The [match list tests](../../frontend/tests/predictionMatchList.test.mjs) cover editing windows, time zones, missing and saved predictions, completed results, read-only rendering, authorized save payloads, partial failures and refresh recovery. See [frontend checks](../../frontend/README.md#local-development-and-checks).
 
 The [prediction seed integration test](../../backend/seeds/test/predictions_postgres_test.go) checks the participant/match pairs, their scores and calculation fields, repeat-run identity and recalculation when a pending match finishes.
 

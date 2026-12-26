@@ -1,5 +1,6 @@
-import type { MatchWithPredictionDto } from '../types/prediction.ts'
+import type { MatchSaveError, MatchWithPredictionDto, SavePredictionRequest } from '../types/prediction.ts'
 import type { TournamentStageDto } from '../types/tournament.ts'
+import { ApiError } from './client.ts'
 import { authPost } from './session.ts'
 
 // The server resolves the tournament and participant from the authenticated user.
@@ -13,4 +14,27 @@ export function getPredictionStage(id: number): Promise<TournamentStageDto> {
 
 export function getUserPredictions(id: number): Promise<MatchWithPredictionDto[]> {
   return authPost<MatchWithPredictionDto[]>('/api/predictions/get_user_predictions', { id })
+}
+
+export function savePrediction(prediction: SavePredictionRequest): Promise<void> {
+  return authPost<void>('/api/predictions/save_prediction', prediction)
+}
+
+// Only failed match IDs are returned on 422. Never infer successes from malformed details.
+export async function savePredictions(entries: SavePredictionRequest[]): Promise<MatchSaveError[]> {
+  const predictions = Object.fromEntries(entries.map((entry) => [entry.match_id, entry]))
+  try {
+    await authPost<void>('/api/predictions/save_predictions', { predictions })
+    return []
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 422 || error.code !== 'PREDICTIONS_BATCH_REJECTED') {
+      throw error
+    }
+    const ids = new Set(entries.map((entry) => entry.match_id))
+    const { details } = error
+    if (!Array.isArray(details) || !details.length || !details.every((detail) =>
+      typeof detail?.error === 'string' && detail.error && ids.delete(detail.match_id),
+    )) throw error
+    return details
+  }
 }

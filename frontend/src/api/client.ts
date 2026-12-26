@@ -1,17 +1,19 @@
 // Minimal client for the backend JSON envelope (backend/docs/responses.md).
 // Relative /api paths go through the Vite dev proxy.
 
-type Envelope<T> = { success: true; data?: T } | { success: false; error: string }
+type Envelope<T> = { success: true; data?: T } | { success: false; error: string; details?: unknown }
 
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  readonly details?: unknown
 
-  constructor(status: number, code: string) {
+  constructor(status: number, code: string, details?: unknown) {
     super(code)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -45,8 +47,8 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok || !payload || !payload.success) {
-    const code = payload && !payload.success ? payload.error : 'INTERNAL_ERROR'
-    throw new ApiError(response.status, code)
+    const error = payload && !payload.success ? payload : undefined
+    throw new ApiError(response.status, error?.error ?? 'INTERNAL_ERROR', error?.details)
   }
   return payload.data as T
 }

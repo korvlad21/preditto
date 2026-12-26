@@ -27,3 +27,14 @@ export interface MatchWithPredictionDto {
   away_team: MatchTeam
   prediction: PredictionDto | null
 }
+
+export type PredictionScore = Pick<PredictionDto, 'home_score' | 'away_score'>
+
+export interface SavePredictionRequest extends PredictionScore {
+  match_id: number
+}
+
+export interface MatchSaveError {
+  match_id: number
+  error: string
+}

@@ -2,10 +2,12 @@ import { useCallback, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
 import { getPredictionStage, getUserPredictions } from '../../api/predictions.ts'
-import { ArrowRightIcon, CheckCircleIcon, InfoIcon, LayersIcon, ShieldStarIcon } from '../../components/Icons/Icons.tsx'
+import { ArrowRightIcon, CheckCircleIcon, CheckIcon, InfoIcon, LayersIcon, ShieldStarIcon } from '../../components/Icons/Icons.tsx'
 import PredictionData from '../../components/PredictionData/PredictionData.tsx'
 import PredictionMatchList from '../../components/PredictionMatchList/PredictionMatchList.tsx'
 import type { TournamentStageDto } from '../../types/tournament.ts'
+import PredictionErrors from './PredictionErrors.tsx'
+import { usePredictionEditor, type StageData } from './usePredictionEditor.ts'
 import './PredictionStagePage.css'
 
 function StagePanel({ children }: { children: ReactNode }) {
@@ -38,7 +40,7 @@ function StageSummary({ stage }: { stage: TournamentStageDto }) {
       <div>
         <CheckCircleIcon />
         <div>
-          <p id="stage-progress">{t('stage.filled')}:</p>
+          <p id="stage-progress">{t('predictionStage.savedCount')}:</p>
           <strong>{t('stage.progress', { filled, total })}</strong>
         </div>
       </div>
@@ -59,6 +61,38 @@ function Scoring({ stage }: { stage: TournamentStageDto }) {
       </div>
       <p className="ui-panel"><InfoIcon />{t('predictionStage.editing')}</p>
     </aside>
+  )
+}
+
+function StageEditor({ initial }: { initial: StageData }) {
+  const { t } = useTranslation()
+  const { stage, matches, editor, success, report, closeReport, refresh, refreshFailed } = usePredictionEditor(initial)
+
+  return (
+    <>
+      <StagePanel>
+        <StageSummary stage={stage} />
+        {refresh && (
+          <div className="ui-alert" role="alert">
+            {t(refreshFailed ? 'predictionStage.stale' : 'stage.planned')}
+            <button type="button" className="ui-button-outline" disabled={editor.busy !== null} onClick={refresh}>
+              {t('predictionStage.refresh')}
+            </button>
+          </div>
+        )}
+        {matches.length
+          ? <PredictionMatchList mode="edit" stage={stage} matches={matches} editor={editor} />
+          : <p className="prediction-data-status" role="status">{t('predictionStage.empty')}</p>}
+      </StagePanel>
+      <Scoring stage={stage} />
+      {success && (
+        <div className="ui-toast" role="status">
+          <CheckIcon />
+          {t(success === 'all' ? 'predictionStage.savedAll' : 'predictionStage.saved')}
+        </div>
+      )}
+      {report && <PredictionErrors report={report} onClose={closeReport} onRefresh={refresh} />}
+    </>
   )
 }
 
@@ -85,17 +119,7 @@ export default function PredictionStagePage() {
           loadError={t('errors.stageMatches')}
           StatusLayout={StagePanel}
         >
-          {({ stage, matches }) => (
-            <>
-              <StagePanel>
-                <StageSummary stage={stage} />
-                {matches.length
-                  ? <PredictionMatchList key={stage.id} mode="edit" stage={stage} matches={matches} />
-                  : <p className="prediction-data-status" role="status">{t('predictionStage.empty')}</p>}
-              </StagePanel>
-              <Scoring stage={stage} />
-            </>
-          )}
+          {(data) => <StageEditor initial={data} />}
         </PredictionData>
       )}
     </div>
