@@ -106,38 +106,6 @@
   }
 }
 
-/* Transient confirmation at the bottom of the viewport (above the mobile tab bar). */
-.ui-toast {
-  position: fixed;
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  left: 50%;
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  border: 1px solid var(--ui-border-accent);
-  border-radius: 12px;
-  background: rgba(8, 14, 45, 0.92);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--ui-glow);
-  color: var(--ui-text);
-  font-size: 16px;
-  font-weight: 500;
-  transform: translateX(-50%);
-
-  svg {
-    width: 20px;
-    height: 20px;
-    color: #8ff0c8;
-  }
-
-  @media (max-width: 640px) {
-    bottom: calc(88px + env(safe-area-inset-bottom));
-  }
-}
-
 /* Outline button/link with an optional leading icon. */
 .ui-button-outline {
   display: inline-flex;

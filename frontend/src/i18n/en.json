@@ -12,6 +12,12 @@
     "edit": "Change",
     "optional": "Optional"
   },
+  "toast": {
+    "success": "Success.",
+    "error": "Error.",
+    "warning": "Warning.",
+    "info": "Information."
+  },
   "nav": {
     "home": "Home",
     "profile": "My profile",

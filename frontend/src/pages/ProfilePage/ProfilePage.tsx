@@ -1,8 +1,8 @@
-import type { ParseKeys } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { useToast } from '../../components/Toast/useToast.ts'
 import { formatDate } from '../../i18n/format.ts'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { requestResetCode } from '../../api/auth.ts'
 import { ApiError } from '../../api/client.ts'
 import { displayName, useCurrentUser } from '../../auth/currentUser.ts'
@@ -78,18 +78,11 @@ function ProfileSkeleton() {
 }
 
 function ProfilePage() {
+  const toast = useToast()
   const { t } = useTranslation()
   const { state, reload } = useCurrentUser()
   const navigate = useNavigate()
-  const location = useLocation()
-  const passwordChanged = location.state?.passwordChanged === true
-  useEffect(() => {
-    if (!passwordChanged) return
-    const timer = window.setTimeout(() => navigate('/profile', { replace: true, state: null }), 5000)
-    return () => window.clearTimeout(timer)
-  }, [passwordChanged, navigate])
   const [sending, setSending] = useState(false)
-  const [sendError, setSendError] = useState<ParseKeys | ''>('')
   const active = useRef(true)
   useEffect(() => {
     active.current = true
@@ -99,7 +92,6 @@ function ProfilePage() {
   async function startPasswordChange() {
     if (state.status !== 'ready' || sending) return
     setSending(true)
-    setSendError('')
     try {
       const resendAvailableAt = await requestResetCode(state.user.email)
       if (active.current) {
@@ -110,7 +102,7 @@ function ProfilePage() {
     } catch (error) {
       if (active.current) {
         setSending(false)
-        setSendError(error instanceof ApiError && error.status === 429
+        toast.error(error instanceof ApiError && error.status === 429
           ? 'errors.rateLimit'
           : 'errors.requestCode')
       }
@@ -138,8 +130,6 @@ function ProfilePage() {
         </div>
       </div>
 
-      {passwordChanged && <div className="ui-toast" role="status">{t('auth.changed')}</div>}
-      {sendError && <p className="ui-alert" role="alert">{t(sendError)}</p>}
       {state.status === 'ready' && <ProfileDetails user={state.user} />}
       {state.status === 'loading' && (
         <>

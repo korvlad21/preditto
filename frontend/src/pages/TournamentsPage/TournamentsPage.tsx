@@ -1,5 +1,6 @@
 import type { ParseKeys } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { useToast } from '../../components/Toast/useToast.ts'
 import { formatDate, formatMoney } from '../../i18n/format.ts'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -63,17 +64,14 @@ function withCurrent(list: Tournament[], currentId: number | null): Tournament[]
   return list.map((t) => ({ ...t, isCurrent: t.id === currentId }))
 }
 
-type CardNotice = { kind: 'error'; text: ParseKeys }
-
 type CardProps = {
   tournament: Tournament
-  notice?: CardNotice
   isBusy: boolean
   disabled: boolean
   onSelect: (id: number) => void
 }
 
-function TournamentCard({ tournament, notice, isBusy, disabled, onSelect }: CardProps) {
+function TournamentCard({ tournament, isBusy, disabled, onSelect }: CardProps) {
   const { t, i18n } = useTranslation()
   const titleId = `tournament-${tournament.id}-title`
   const from = formatDate(tournament.startDate, i18n.language)
@@ -112,12 +110,6 @@ function TournamentCard({ tournament, notice, isBusy, disabled, onSelect }: Card
         {tournament.name}
       </h2>
       {tournament.type && <p className="tournament-card__type">{tournament.type}</p>}
-
-      {notice && (
-        <div className="ui-alert tournament-card__alert" role="alert">
-          {t(notice.text)}
-        </div>
-      )}
 
       <dl className="tournament-card__facts">
         {period && (
@@ -247,6 +239,7 @@ type LoadResult =
   | { key: string; status: 'error' }
 
 function TournamentsPage() {
+  const toast = useToast()
   const { t } = useTranslation()
   const { state, reload: reloadUser, setSelectedTournamentId } = useCurrentUser()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -257,8 +250,6 @@ function TournamentsPage() {
   const [result, setResult] = useState<LoadResult | null>(null)
   // Card whose select request is in flight; all action buttons are disabled meanwhile.
   const [busyId, setBusyId] = useState<number | null>(null)
-  const [cardNotices, setCardNotices] = useState<Record<number, CardNotice>>({})
-  const [toast, setToast] = useState<ParseKeys | ''>('')
   // Element id to focus once it is rendered (the current badge after select).
   const pendingFocus = useRef<string | null>(null)
   const latestKey = useRef('')
@@ -298,13 +289,7 @@ function TournamentsPage() {
       target.focus()
       pendingFocus.current = null
     }
-  }, [result, toast])
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(''), 3000)
-    return () => window.clearTimeout(timer)
-  }, [toast])
+  }, [result, busyId])
 
   const setFilter = (name: 'status' | 'participation', value: string) => {
     setSearchParams(
@@ -322,15 +307,6 @@ function TournamentsPage() {
     setResult((current) =>
       current?.status === 'ok' ? { ...current, tournaments: update(current.tournaments) } : current,
     )
-  }
-
-  const setNotice = (id: number, notice: CardNotice | null) => {
-    setCardNotices((notices) => {
-      const next = { ...notices }
-      if (notice) next[id] = notice
-      else delete next[id]
-      return next
-    })
   }
 
   // Re-read the list so counters and flags match the server; keep the local state if the
@@ -356,7 +332,6 @@ function TournamentsPage() {
     const key = requestKey
 
     setBusyId(id)
-    setNotice(id, null)
     updateList((list) => withCurrent(list, id))
 
     try {
@@ -366,7 +341,7 @@ function TournamentsPage() {
       setBusyId(null)
       if (handleUnauthorized(error)) return
       const code = error instanceof ApiError ? error.code : ''
-      setNotice(id, { kind: 'error', text: SELECT_ERRORS[code] ?? 'errors.tournamentSelect' })
+      toast.error(SELECT_ERRORS[code] ?? 'errors.tournamentSelect')
       return
     }
 
@@ -374,7 +349,7 @@ function TournamentsPage() {
     else setSelectedTournamentId(id)
     setBusyId(null)
     pendingFocus.current = `tournament-${id}-current`
-    setToast('tournaments.selected')
+    toast.success('tournaments.selected')
     refreshList(key)
   }
 
@@ -383,7 +358,6 @@ function TournamentsPage() {
     loaded && participation === 'current' ? loaded.filter((t) => t.isCurrent) : loaded
 
   return (
-    <>
     <section className="tournaments-page ui-panel" aria-labelledby="tournaments-title">
       <div className="ui-section-head">
         <div>
@@ -438,7 +412,6 @@ function TournamentsPage() {
             <TournamentCard
               key={tournament.id}
               tournament={tournament}
-              notice={cardNotices[tournament.id]}
               isBusy={busyId === tournament.id}
               disabled={busyId !== null || state.status === 'loading'}
               onSelect={handleSelect}
@@ -448,14 +421,6 @@ function TournamentsPage() {
       )}
 
     </section>
-    {/* Outside the panel: its backdrop-filter would contain a fixed-position child. */}
-    {toast && (
-      <div className="ui-toast" role="status">
-        <CheckIcon />
-        {t(toast)}
-      </div>
-    )}
-    </>
   )
 }
 

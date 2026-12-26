@@ -2,7 +2,7 @@ import { useCallback, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
 import { getPredictionStage, getUserPredictions } from '../../api/predictions.ts'
-import { ArrowRightIcon, CheckCircleIcon, CheckIcon, InfoIcon, LayersIcon, ShieldStarIcon } from '../../components/Icons/Icons.tsx'
+import { ArrowRightIcon, CheckCircleIcon, InfoIcon, LayersIcon, ShieldStarIcon } from '../../components/Icons/Icons.tsx'
 import PredictionData from '../../components/PredictionData/PredictionData.tsx'
 import PredictionMatchList from '../../components/PredictionMatchList/PredictionMatchList.tsx'
 import type { TournamentStageDto } from '../../types/tournament.ts'
@@ -66,7 +66,7 @@ function Scoring({ stage }: { stage: TournamentStageDto }) {
 
 function StageEditor({ initial }: { initial: StageData }) {
   const { t } = useTranslation()
-  const { stage, matches, editor, success, report, closeReport, refresh, refreshFailed } = usePredictionEditor(initial)
+  const { stage, matches, editor, report, closeReport, refresh, refreshFailed } = usePredictionEditor(initial)
 
   return (
     <>
@@ -85,12 +85,6 @@ function StageEditor({ initial }: { initial: StageData }) {
           : <p className="prediction-data-status" role="status">{t('predictionStage.empty')}</p>}
       </StagePanel>
       <Scoring stage={stage} />
-      {success && (
-        <div className="ui-toast" role="status">
-          <CheckIcon />
-          {t(success === 'all' ? 'predictionStage.savedAll' : 'predictionStage.saved')}
-        </div>
-      )}
       {report && <PredictionErrors report={report} onClose={closeReport} onRefresh={refresh} />}
     </>
   )

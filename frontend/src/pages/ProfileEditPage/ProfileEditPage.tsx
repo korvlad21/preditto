@@ -1,5 +1,6 @@
 import type { ParseKeys } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { useToast } from '../../components/Toast/useToast.ts'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client.ts'
@@ -40,6 +41,7 @@ function validate(values: FormValues): FieldErrors {
 }
 
 function ProfileEditForm({ user }: { user: User }) {
+  const toast = useToast()
   const { t } = useTranslation()
   const { reload: reloadUser, saveProfile } = useCurrentUser()
   const navigate = useNavigate()
@@ -60,7 +62,6 @@ function ProfileEditForm({ user }: { user: User }) {
   )
   const [isPickerOpen, setIsPickerOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [notice, setNotice] = useState<ParseKeys | ''>('')
   const inputRefs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
 
   const isDirty =
@@ -72,12 +73,6 @@ function ProfileEditForm({ user }: { user: User }) {
     const name = event.target.name as Field
     setValues((previous) => ({ ...previous, [name]: event.target.value }))
     setErrors((previous) => ({ ...previous, [name]: undefined }))
-    setNotice('')
-  }
-
-  const chooseTeam = (next: TeamSummary | null) => {
-    setTeam(next)
-    setNotice('')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -94,7 +89,6 @@ function ProfileEditForm({ user }: { user: User }) {
     }
 
     setIsSubmitting(true)
-    setNotice('')
     try {
       await saveProfile({
         firstName: values.firstName,
@@ -112,17 +106,17 @@ function ProfileEditForm({ user }: { user: User }) {
         setErrors({ email: 'errors.emailTaken' })
         requestAnimationFrame(() => inputRefs.current.email?.focus())
       } else if (code === 'FAVORITE_TEAM_NOT_FOUND') {
-        setNotice('errors.profileTeam')
+        toast.error('errors.profileTeam')
       } else if (code === 'FORBIDDEN') {
-        setNotice('errors.ownerOnly')
+        toast.error('errors.ownerOnly')
       } else if (code === 'USER_NOT_FOUND') {
-        setNotice('errors.profileMissing')
+        toast.error('errors.profileMissing')
       } else if (error instanceof ApiError && error.status === 413) {
-        setNotice('errors.uploadSize')
+        toast.error('errors.uploadSize')
       } else if (code === 'INVALID_REQUEST') {
-        setNotice(avatar ? 'errors.profileImage' : 'errors.profileInvalid')
+        toast.error(avatar ? 'errors.profileImage' : 'errors.profileInvalid')
       } else {
-        setNotice('errors.profileSave')
+        toast.error('errors.profileSave')
       }
       return
     }
@@ -140,10 +134,7 @@ function ProfileEditForm({ user }: { user: User }) {
             mode="profile"
             initialUrl={user.avatarUrl}
             onChecking={setCheckingAvatar}
-            onChange={(file) => {
-              setAvatar(file === null && !user.avatarUrl ? undefined : file)
-              setNotice('')
-            }}
+            onChange={(file) => setAvatar(file === null && !user.avatarUrl ? undefined : file)}
           />
         </div>
 
@@ -203,19 +194,13 @@ function ProfileEditForm({ user }: { user: User }) {
             <div className="profile-edit__team" inert={isSubmitting}>
               <FavoriteTeamButton team={team} onClick={() => setIsPickerOpen(true)} />
               {team && (
-                <button type="button" className="profile-edit__clear" onClick={() => chooseTeam(null)}>
+                <button type="button" className="profile-edit__clear" onClick={() => setTeam(null)}>
                   {t('common.remove')}
                 </button>
               )}
             </div>
           </div>
         </div>
-
-        {notice && (
-          <div className="ui-alert profile-edit__notice" role="alert">
-            {t(notice)}
-          </div>
-        )}
 
         <div className="profile-edit__actions">
           <Link to="/profile" className="ui-button-outline profile-edit__cancel" inert={isSubmitting}>
@@ -236,7 +221,7 @@ function ProfileEditForm({ user }: { user: User }) {
       <TeamPickerModal
         open={isPickerOpen}
         selectedTeamId={team?.id ?? null}
-        onSelect={(selected) => chooseTeam(selected)}
+        onSelect={setTeam}
         onClose={() => setIsPickerOpen(false)}
       />
     </>

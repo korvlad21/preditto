@@ -1,5 +1,6 @@
 import type { ParseKeys } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { useToast } from '../../components/Toast/useToast.ts'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { login as loginRequest } from '../../api/auth.ts'
@@ -61,13 +62,13 @@ function loginErrorMessage(error: unknown): ParseKeys {
 }
 
 function LoginPage() {
+  const toast = useToast()
   const { t } = useTranslation()
   const [login, setLogin] = useState(devCredentials.login)
   const [password, setPassword] = useState(devCredentials.password)
   const [remember, setRemember] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [serverError, setServerError] = useState<ParseKeys | ''>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const loginRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
@@ -95,7 +96,7 @@ function LoginPage() {
       const response = await loginRequest({ login, password, remember })
       saveTokens(response, remember)
     } catch (error) {
-      setServerError(loginErrorMessage(error))
+      toast.error(loginErrorMessage(error))
       setIsSubmitting(false)
       return
     }
@@ -112,9 +113,6 @@ function LoginPage() {
           {t('auth.subtitle')}
         </p>
 
-        {location.state?.passwordReset === true && (
-          <div className="auth-alert auth-alert--success" role="status">{t('auth.changed')}</div>
-        )}
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-field">
             <label htmlFor="login" className="visually-hidden">
@@ -136,7 +134,6 @@ function LoginPage() {
                 onChange={(event) => {
                   setLogin(event.target.value)
                   setErrors((prev) => ({ ...prev, login: undefined }))
-                  setServerError('')
                 }}
               />
             </div>
@@ -167,7 +164,6 @@ function LoginPage() {
                 onChange={(event) => {
                   setPassword(event.target.value)
                   setErrors((prev) => ({ ...prev, password: undefined }))
-                  setServerError('')
                 }}
               />
               <button
@@ -206,12 +202,6 @@ function LoginPage() {
               {t('auth.forgot')}
             </Link>
           </div>
-
-          {serverError && (
-            <div className="auth-alert" role="alert">
-              {t(serverError)}
-            </div>
-          )}
 
           <button
             type="submit"

@@ -41,8 +41,16 @@ To add a language, create a dictionary alongside [ru.json](src/i18n/ru.json) and
 
 - [src/types/tournament.ts](src/types/tournament.ts): `TournamentDto` and the request types mirror the Swagger schemas 1:1; the UI type `Tournament` is built by `toTournament()` in [src/api/tournaments.ts](src/api/tournaments.ts). API status `planned` → `upcoming`, `cancelled` → `finished`; a null/unknown status is derived from the dates. `participantsLimit` and `prizePool` are not provided by the API and stay undefined (their card cells are hidden); `prizes` are the per-place percentages; `isCurrent` is `is_selected_tournament`.
 - Filters live in the URL: `?status=active|upcoming|finished` → API `status` (`upcoming` sent as `planned`), `?participation=mine|not-mine` → API `is_participate` true/false, `participation=current` is filtered on the client. Unknown values fall back to "all".
-- "Выбрать турнир" calls `select_tournament` (`{ id }`) with all buttons disabled meanwhile: the new current tournament is shown optimistically, then the list is re-read; success shows the "Турнир выбран" toast and focuses the new "Текущий турнир" badge. Errors roll the selection back and show a Russian message for the API code inside the card; 401 reloads the current user so `RequireAuth` redirects to `/login`. There is no confirmation dialog: selection is not membership or payment.
+- "Выбрать турнир" calls `select_tournament` (`{ id }`) with all buttons disabled meanwhile: the new current tournament is shown optimistically, then the list is re-read; success shows the "Турнир выбран" toast and focuses the new "Текущий турнир" badge. Errors roll the selection back and show a localized error toast; 401 reloads the current user so `RequireAuth` redirects to `/login`. There is no confirmation dialog: selection is not membership or payment.
 - The "Выбрать турнир" button appears on cards for tournaments where the user actively participates and which are not currently selected. The current tournament's card shows the "Текущий турнир" badge. The selection changes only by choosing another tournament.
+
+## Notifications
+
+[ToastProvider](src/components/Toast/ToastProvider.tsx) wraps the routes so messages survive client-side navigation. Call `const toast = useToast()` in a component or hook, then use `toast.success('tournaments.selected')` or `toast.error('errors.request')` in an action handler. The [hook](src/components/Toast/useToast.ts) accepts translation keys and optional interpolation values, for example `toast.success('register.success', { values: { login }, duration: 5000 })`.
+
+Up to three messages are visible at once. Additional messages wait in arrival order. Success and info messages default to 3 seconds, warning and error messages to 5 seconds. The timer starts when the message appears and restarts after hover or focus ends. Use `duration: 0` for manual dismissal. Users can close each message, and callers can pass its returned ID to `toast.dismiss(id)`.
+
+Keep field validation and retry controls inline. Prediction save failures, including partial saves, use the dedicated error dialog.
 
 ## Local development and checks
 

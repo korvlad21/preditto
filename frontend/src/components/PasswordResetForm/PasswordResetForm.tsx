@@ -8,6 +8,7 @@ import { isRememberedSession, replaceTokens } from '../../api/tokens.ts'
 import { logout } from '../../api/session.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
 import { emailError, passwordErrors } from '../../auth/validation.ts'
+import { useToast } from '../Toast/useToast.ts'
 import AuthField from '../AuthField/AuthField.tsx'
 import { LockIcon, MailIcon } from '../Icons/Icons.tsx'
 import '../../styles/auth.css'
@@ -25,6 +26,7 @@ type Props = {
 export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0, onCodeRequested }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const toast = useToast()
   const { reload } = useCurrentUser()
   const [step, setStep] = useState<keyof typeof titles>(profileEmail ? 'code' : 'email')
   const [email, setEmail] = useState(profileEmail ?? '')
@@ -94,7 +96,8 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
             const pair = await login({ login: profileEmail, password, remember: isRememberedSession() })
             if (!active.current) return
             replaceTokens(pair)
-            navigate('/profile', { replace: true, state: { passwordChanged: true } })
+            toast.success('auth.changed', { duration: 5000 })
+            navigate('/profile', { replace: true })
             return
           } catch {
             // The password change already committed. Continue to manual sign-in.
@@ -104,7 +107,10 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
         // Commit the guest state and login notice together for the protected route.
         startTransition(() => {
           reload()
-          if (active.current) navigate('/login', { replace: true, state: { passwordReset: true } })
+          if (active.current) {
+            toast.success('auth.changed', { duration: 5000 })
+            navigate('/login', { replace: true })
+          }
         })
       }
     } catch (err) {
@@ -120,11 +126,11 @@ export default function PasswordResetForm({ profileEmail, resendAvailableAt = 0,
         setConfirmation('')
         previousEmail.current = ''
         setStep(profileEmail ? 'code' : 'email')
-        setError('errors.resetExpired')
+        toast.warning('errors.resetExpired')
       } else if (reason === 'TOO_MANY_REQUESTS') {
-        setError('errors.rateLimit')
+        toast.warning('errors.rateLimit')
       } else {
-        setError('errors.request')
+        toast.error('errors.request')
       }
     } finally {
       pending.current = false

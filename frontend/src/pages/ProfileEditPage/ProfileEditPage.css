@@ -109,12 +109,8 @@
   }
 }
 
-.profile-edit__notice,
 .profile-edit__actions {
   grid-column: 1 / -1;
-}
-
-.profile-edit__actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;

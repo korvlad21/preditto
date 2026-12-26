@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useToast } from '../../components/Toast/useToast.ts'
 import { ApiError } from '../../api/client.ts'
 import { getPredictionStage, getUserPredictions, savePrediction, savePredictions } from '../../api/predictions.ts'
 import { useCurrentUser } from '../../auth/currentUser.ts'
@@ -59,12 +60,12 @@ async function write(action: Action, sent: SavePredictionRequest[]): Promise<Wri
 export function usePredictionEditor(initial: StageData) {
   const { reload, setSelectedTournamentId } = useCurrentUser()
   const navigate = useNavigate()
+  const toast = useToast()
   const [stage, setStage] = useState(initial.stage)
   const [matches, setMatches] = useState<EditorMatch[]>(initial.matches)
   const [busy, setBusy] = useState<Action | null>(null)
   const [report, setReport] = useState<SaveReport | null>(null)
   const [refreshFailed, setRefreshFailed] = useState(false)
-  const [success, setSuccess] = useState<'single' | 'all' | null>(null)
   const pending = useRef(false)
   const mounted = useRef(false)
   const checkOpening = matches.some((item) => item.error === 'PREDICTIONS_NOT_OPEN')
@@ -73,12 +74,6 @@ export function usePredictionEditor(initial: StageData) {
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
-
-  useEffect(() => {
-    if (!success) return
-    const timer = window.setTimeout(() => setSuccess(null), 3000)
-    return () => window.clearTimeout(timer)
-  }, [success])
 
   const onChange = useCallback((matchId: number, score: PredictionScore) => {
     if (pending.current) return
@@ -97,7 +92,6 @@ export function usePredictionEditor(initial: StageData) {
     if (action !== 'refresh' && !sent.length) return
     pending.current = true
     setBusy(action)
-    setSuccess(null)
     setReport(null)
     try {
       const { failures, error } = await write(action, sent)
@@ -152,7 +146,7 @@ export function usePredictionEditor(initial: StageData) {
         }).length : undefined
         setReport({ total: sent.length, failed, error, refreshError, verified })
       } else if (action !== 'refresh') {
-        setSuccess(action === 'all' ? 'all' : 'single')
+        toast.success(action === 'all' ? 'predictionStage.savedAll' : 'predictionStage.saved')
       }
     } finally {
       pending.current = false
@@ -180,7 +174,7 @@ export function usePredictionEditor(initial: StageData) {
   }
 
   return {
-    stage, matches, success, report, closeReport,
+    stage, matches, report, closeReport,
     editor: { busy, onChange, onSave: (matchId?: number) => run(matchId ?? 'all') },
     refresh: (refreshFailed || checkOpening) && !(report && accessError(report)) ? () => run('refresh') : undefined,
     refreshFailed,

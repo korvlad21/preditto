@@ -1,5 +1,6 @@
 import type { ParseKeys } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { useToast } from '../../components/Toast/useToast.ts'
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { register } from '../../api/auth.ts'
@@ -86,11 +87,10 @@ const FIELDS: Record<Field, FieldConfig> = {
 }
 
 function RegisterPage() {
+  const toast = useToast()
   const { t } = useTranslation()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [serverError, setServerError] = useState<ParseKeys | ''>('')
-  const [registeredLogin, setRegisteredLogin] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [avatar, setAvatar] = useState<File | null>(null)
   const [team, setTeam] = useState<Team | null>(null)
@@ -107,8 +107,6 @@ function RegisterPage() {
     const name = event.target.name as Field
     setValues((prev) => ({ ...prev, [name]: event.target.value }))
     setErrors((prev) => ({ ...prev, [name]: undefined }))
-    setServerError('')
-    setRegisteredLogin('')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -123,7 +121,6 @@ function RegisterPage() {
     }
 
     setIsSubmitting(true)
-    setRegisteredLogin('')
     try {
       // An admin registers the account; its returned tokens are not stored.
       await register({ ...values, favoriteTeamId: team?.id ?? null, avatar })
@@ -139,20 +136,20 @@ function RegisterPage() {
         focusFirstError(conflict)
       } else if (code === 'FAVORITE_TEAM_NOT_FOUND') {
         setTeam(null)
-        setServerError('errors.teamMissing')
+        toast.error('errors.teamMissing')
       } else if (code === 'INVALID_REQUEST') {
-        setServerError('errors.invalid')
+        toast.error('errors.invalid')
       } else if (code === 'FORBIDDEN') {
-        setServerError('errors.adminOnly')
+        toast.error('errors.adminOnly')
       } else if (code === 'UNAUTHORIZED') {
-        setServerError('errors.expired')
+        toast.error('errors.expired')
       } else {
-        setServerError('errors.register')
+        toast.error('errors.register')
       }
       return
     }
     // Ready for the next account: clear the form, team and avatar.
-    setRegisteredLogin(values.login)
+    toast.success('register.success', { values: { login: values.login }, duration: 5000 })
     setValues({ login: '', lastName: '', firstName: '', email: '', password: '', confirmPassword: '' })
     setTeam(null)
     setAvatar(null)
@@ -192,18 +189,6 @@ function RegisterPage() {
               />
             )
           })}
-
-          {registeredLogin && (
-            <div className="auth-alert auth-alert--success" role="status">
-              {t('register.success', { login: registeredLogin })}
-            </div>
-          )}
-
-          {serverError && (
-            <div className="auth-alert" role="alert">
-              {t(serverError)}
-            </div>
-          )}
 
           <button
             type="submit"

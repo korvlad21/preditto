@@ -16,15 +16,6 @@
   }
 }
 
-.prediction-stage .ui-toast {
-  top: calc(16px + env(safe-area-inset-top));
-  bottom: auto;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  box-sizing: border-box;
-  pointer-events: none;
-}
-
 body:has(.prediction-errors[open]) {
   overflow: hidden;
 }
