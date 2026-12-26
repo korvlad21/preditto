@@ -1,6 +1,6 @@
 import { useCallback, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { getPredictionStage, getUserPredictions } from '../../api/predictions.ts'
 import { ArrowRightIcon, CheckCircleIcon, InfoIcon, LayersIcon, ShieldStarIcon } from '../../components/Icons/Icons.tsx'
 import PredictionData from '../../components/PredictionData/PredictionData.tsx'
@@ -66,21 +66,26 @@ export default function PredictionStagePage() {
   const { t } = useTranslation()
   const { stageId = '' } = useParams()
   const id = Number(stageId)
-  const load = useCallback(() => Promise.all([getPredictionStage(id), getUserPredictions(id)]), [id])
+  const load = useCallback(async () => {
+    const stage = await getPredictionStage(id)
+    const matches = await getUserPredictions(id)
+    return { stage, matches }
+  }, [id])
 
   return (
     <div className="prediction-stage">
       {!/^\d+$/.test(stageId) || !Number.isSafeInteger(id) || id < 1 ? (
-        <StagePanel><p className="ui-alert" role="alert">{t('errors.stageMissing')}</p></StagePanel>
+        <Navigate to="/predictions" replace />
       ) : (
         <PredictionData
           key={id}
+          redirectOnDenied
           load={load}
           loading={t('predictionStage.loading')}
           loadError={t('errors.stageMatches')}
           StatusLayout={StagePanel}
         >
-          {([stage, matches]) => (
+          {({ stage, matches }) => (
             <>
               <StagePanel>
                 <StageSummary stage={stage} />
