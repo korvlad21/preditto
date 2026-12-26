@@ -120,7 +120,10 @@ function ProfileEditForm({ user }: { user: User }) {
       }
       return
     }
-    if (form.isConnected) navigate('/profile', { replace: true })
+    if (form.isConnected) {
+      toast.success('profile.saved')
+      navigate('/profile', { replace: true })
+    }
   }
 
   return (

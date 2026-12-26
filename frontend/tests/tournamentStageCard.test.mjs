@@ -91,15 +91,22 @@ function renderGroups(statuses, lng = 'ru') {
   return renderLocalized(createElement(MemoryRouter, null, createElement(StageGroups, { stages })), lng)
 }
 
-test('all active stages precede the upcoming preview, with full counts on both tabs', () => {
+test('all active stages precede the default past tab with full counts on both tabs', () => {
   const html = renderGroups([
     'finished', 'cancelled', 'active', 'active', 'active', 'active',
     'planned', 'planned', 'planned', 'planned',
   ])
-  assert.match(html, /Текущие прогнозы.*Round 3.*Round 4.*Round 5.*Round 6/)
-  assert.match(html, /Прошедшие<span>2<.*Предстоящие<span>4<.*Round 7.*Round 8.*Round 9/)
+  assert.match(html, /Текущие прогнозы.*Round 3.*Round 4.*Round 5.*Round 6.*role="tablist"/)
+  assert.match(html, /aria-selected="true"[^>]*>Прошедшие<span>2</)
+  assert.match(html, /aria-selected="false"[^>]*>Предстоящие<span>4<.*Round 2.*Round 1</)
+  assert.doesNotMatch(html, /Round (7|8|9|10)<|Показать ещё/)
+})
+
+test('without past stages, upcoming previews three stages and counts the rest', () => {
+  const html = renderGroups(['planned', 'planned', 'planned', 'planned'])
+  assert.match(html, /aria-selected="true"[^>]*>Предстоящие<span>4<.*Round 1.*Round 2.*Round 3/)
   assert.match(html, /Показать ещё 1/)
-  assert.doesNotMatch(html, /Round (1|2|10)</)
+  assert.doesNotMatch(html, /Round 4</)
 })
 
 test('without upcoming stages, history shows recent stages first and includes cancelled ones', () => {

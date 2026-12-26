@@ -135,6 +135,7 @@
     "title": "Profile",
     "loading": "Loading profile…",
     "edit": "Edit profile",
+    "saved": "Profile updated successfully",
     "editTitle": "Edit profile",
     "joined": "Joined:",
     "avatar": "Avatar",
