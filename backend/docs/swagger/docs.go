@@ -475,6 +475,84 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/predictions/get_finished_matches": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Requires active participation in the selected tournament. Returns matches with status finished, ordered by scheduled_start_at then id, regardless of stage status. Includes prediction_lock_at and omits predictions. A stage with no finished matches returns data: []. Cache-Control: no-store.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Predictions"
+                ],
+                "summary": "Get finished matches for a tournament stage",
+                "parameters": [
+                    {
+                        "description": "JSON request body",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/predictions.GetStageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/apidocs.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/model.MatchWithTeams"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST (invalid body or missing/invalid id)",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHORIZED",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or TOURNAMENT_STAGE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/api/predictions/get_stage": {
             "post": {
                 "security": [
@@ -693,7 +771,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Requires active participation in the selected tournament. Includes stages with at least one finished match regardless of stage status, ordered by sequence_no then id. Returns data: [] when none qualify. Cache-Control: no-store.",
+                "description": "Requires active participation in the selected tournament. Includes stages with at least one finished match regardless of stage status, ordered by descending sequence_no then ascending id. Returns data: [] when none qualify. Cache-Control: no-store.",
                 "produces": [
                     "application/json"
                 ],
@@ -1901,6 +1979,20 @@ const docTemplate = `{
                         }
                     ],
                     "x-nullable": true
+                }
+            }
+        },
+        "model.MatchWithTeams": {
+            "type": "object",
+            "properties": {
+                "away_team": {
+                    "$ref": "#/definitions/model.MatchTeam"
+                },
+                "home_team": {
+                    "$ref": "#/definitions/model.MatchTeam"
+                },
+                "match": {
+                    "$ref": "#/definitions/model.Match"
                 }
             }
         },

@@ -23,6 +23,27 @@ func NewPredictionHandler(service *service.PredictionService) *PredictionHandler
 	return &PredictionHandler{service: service}
 }
 
+type predictionContext struct {
+	userID        int64
+	tournamentID  int64
+	participantID int64
+}
+
+// LoadUser and LoadParticipant must have populated both snapshots before the handler runs.
+func getPredictionContext(c *gin.Context) *predictionContext {
+	user, hasUser := middleware.CurrentUser(c)
+	participant, hasParticipant := middleware.CurrentParticipant(c)
+	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
+		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+		return nil
+	}
+	return &predictionContext{
+		userID:        user.ID,
+		tournamentID:  *user.SelectedTournamentID,
+		participantID: participant.ID,
+	}
+}
+
 // GetStages lists the selected tournament's stages with the active participant's progress.
 // @Summary Get tournament stages for predictions
 // @Tags Predictions
@@ -35,13 +56,11 @@ func NewPredictionHandler(service *service.PredictionService) *PredictionHandler
 // @Security BearerAuth
 // @Router /api/predictions/get_stages [post]
 func (h *PredictionHandler) GetStages(c *gin.Context) {
-	user, hasUser := middleware.CurrentUser(c)
-	participant, hasParticipant := middleware.CurrentParticipant(c)
-	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+	ctx := getPredictionContext(c)
+	if ctx == nil {
 		return
 	}
-	stages, err := h.service.GetStages(c.Request.Context(), *user.SelectedTournamentID, participant.ID)
+	stages, err := h.service.GetStages(c.Request.Context(), ctx.tournamentID, ctx.participantID)
 	if err != nil {
 		_ = c.Error(err)
 		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
@@ -53,7 +72,7 @@ func (h *PredictionHandler) GetStages(c *gin.Context) {
 // GetViewStages lists stages available for viewing participants' predictions.
 // @Summary Get stages with finished matches
 // @Tags Predictions
-// @Description Requires active participation in the selected tournament. Includes stages with at least one finished match regardless of stage status, ordered by sequence_no then id. Returns data: [] when none qualify. Cache-Control: no-store.
+// @Description Requires active participation in the selected tournament. Includes stages with at least one finished match regardless of stage status, ordered by descending sequence_no then ascending id. Returns data: [] when none qualify. Cache-Control: no-store.
 // @Produce json
 // @Success 200 {object} apidocs.Success{data=[]model.ViewTournamentStage}
 // @Failure 401 {object} apidocs.Error "UNAUTHORIZED"
@@ -62,13 +81,11 @@ func (h *PredictionHandler) GetStages(c *gin.Context) {
 // @Security BearerAuth
 // @Router /api/predictions/get_view_stages [post]
 func (h *PredictionHandler) GetViewStages(c *gin.Context) {
-	user, hasUser := middleware.CurrentUser(c)
-	_, hasParticipant := middleware.CurrentParticipant(c)
-	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+	ctx := getPredictionContext(c)
+	if ctx == nil {
 		return
 	}
-	stages, err := h.service.GetViewStages(c.Request.Context(), *user.SelectedTournamentID)
+	stages, err := h.service.GetViewStages(c.Request.Context(), ctx.tournamentID)
 	if err != nil {
 		_ = c.Error(err)
 		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
@@ -92,28 +109,35 @@ func (h *PredictionHandler) GetViewStages(c *gin.Context) {
 // @Security BearerAuth
 // @Router /api/predictions/get_stage [post]
 func (h *PredictionHandler) GetStage(c *gin.Context) {
-	user, hasUser := middleware.CurrentUser(c)
-	participant, hasParticipant := middleware.CurrentParticipant(c)
-	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+	req := bindStageRead(c)
+	if req == nil {
 		return
 	}
-	var req predictionsdto.GetStageRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.AbortError(c, http.StatusBadRequest, response.InvalidRequest)
+	stage, err := h.service.GetStage(c.Request.Context(), req.tournamentID, req.participantID, req.stageID)
+	respondStageRead(c, stage, err)
+}
+
+// GetFinishedMatches returns only finished matches and their teams.
+// @Summary Get finished matches for a tournament stage
+// @Tags Predictions
+// @Description Requires active participation in the selected tournament. Returns matches with status finished, ordered by scheduled_start_at then id, regardless of stage status. Includes prediction_lock_at and omits predictions. A stage with no finished matches returns data: []. Cache-Control: no-store.
+// @Accept json
+// @Param request body predictionsdto.GetStageRequest true "JSON request body"
+// @Produce json
+// @Success 200 {object} apidocs.Success{data=[]model.MatchWithTeams}
+// @Failure 400 {object} apidocs.Error "INVALID_REQUEST (invalid body or missing/invalid id)"
+// @Failure 401 {object} apidocs.Error "UNAUTHORIZED"
+// @Failure 404 {object} apidocs.Error "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or TOURNAMENT_STAGE_NOT_FOUND"
+// @Failure 500 {object} apidocs.Error "INTERNAL_ERROR"
+// @Security BearerAuth
+// @Router /api/predictions/get_finished_matches [post]
+func (h *PredictionHandler) GetFinishedMatches(c *gin.Context) {
+	req := bindStageRead(c)
+	if req == nil {
 		return
 	}
-	stage, err := h.service.GetStage(c.Request.Context(), *user.SelectedTournamentID, participant.ID, req.ID)
-	if errors.Is(err, repository.ErrNotFound) {
-		response.AbortError(c, http.StatusNotFound, response.TournamentStageNotFound)
-		return
-	}
-	if err != nil {
-		_ = c.Error(err)
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
-		return
-	}
-	response.Success(c, http.StatusOK, stage)
+	matches, err := h.service.GetFinishedMatches(c.Request.Context(), req.tournamentID, req.stageID)
+	respondStageRead(c, matches, err)
 }
 
 // GetUserPredictions returns the stage's matches and the current participant's predictions.
@@ -131,18 +155,33 @@ func (h *PredictionHandler) GetStage(c *gin.Context) {
 // @Security BearerAuth
 // @Router /api/predictions/get_user_predictions [post]
 func (h *PredictionHandler) GetUserPredictions(c *gin.Context) {
-	user, hasUser := middleware.CurrentUser(c)
-	participant, hasParticipant := middleware.CurrentParticipant(c)
-	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+	req := bindStageRead(c)
+	if req == nil {
 		return
+	}
+	matches, err := h.service.GetUserPredictions(c.Request.Context(), req.tournamentID, req.participantID, req.stageID)
+	respondStageRead(c, matches, err)
+}
+
+type stageRead struct {
+	predictionContext
+	stageID int64
+}
+
+func bindStageRead(c *gin.Context) *stageRead {
+	ctx := getPredictionContext(c)
+	if ctx == nil {
+		return nil
 	}
 	var req predictionsdto.GetStageRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.AbortError(c, http.StatusBadRequest, response.InvalidRequest)
-		return
+		return nil
 	}
-	matches, err := h.service.GetUserPredictions(c.Request.Context(), *user.SelectedTournamentID, participant.ID, req.ID)
+	return &stageRead{predictionContext: *ctx, stageID: req.ID}
+}
+
+func respondStageRead(c *gin.Context, data any, err error) {
 	if errors.Is(err, repository.ErrNotFound) {
 		response.AbortError(c, http.StatusNotFound, response.TournamentStageNotFound)
 		return
@@ -152,7 +191,7 @@ func (h *PredictionHandler) GetUserPredictions(c *gin.Context) {
 		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
 		return
 	}
-	response.Success(c, http.StatusOK, matches)
+	response.Success(c, http.StatusOK, data)
 }
 
 // SavePrediction creates or updates the active participant's score prediction.
@@ -171,10 +210,8 @@ func (h *PredictionHandler) GetUserPredictions(c *gin.Context) {
 // @Security BearerAuth
 // @Router /api/predictions/save_prediction [post]
 func (h *PredictionHandler) SavePrediction(c *gin.Context) {
-	user, hasUser := middleware.CurrentUser(c)
-	participant, hasParticipant := middleware.CurrentParticipant(c)
-	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+	ctx := getPredictionContext(c)
+	if ctx == nil {
 		return
 	}
 	var req predictionsdto.SavePredictionRequest
@@ -182,7 +219,7 @@ func (h *PredictionHandler) SavePrediction(c *gin.Context) {
 		response.AbortError(c, http.StatusBadRequest, response.InvalidRequest)
 		return
 	}
-	err := h.service.SavePrediction(c.Request.Context(), *user.SelectedTournamentID, participant.ID, user.ID, req.MatchID, *req.HomeScore, *req.AwayScore)
+	err := h.service.SavePrediction(c.Request.Context(), ctx.tournamentID, ctx.participantID, ctx.userID, req.MatchID, *req.HomeScore, *req.AwayScore)
 	if err != nil {
 		status, code := predictionSaveError(c, err)
 		response.AbortError(c, status, code)
@@ -225,10 +262,8 @@ func predictionSaveError(c *gin.Context, err error) (int, string) {
 // @Security BearerAuth
 // @Router /api/predictions/save_predictions [post]
 func (h *PredictionHandler) SavePredictions(c *gin.Context) {
-	user, hasUser := middleware.CurrentUser(c)
-	participant, hasParticipant := middleware.CurrentParticipant(c)
-	if !hasUser || user.SelectedTournamentID == nil || !hasParticipant {
-		response.AbortError(c, http.StatusInternalServerError, response.InternalError)
+	ctx := getPredictionContext(c)
+	if ctx == nil {
 		return
 	}
 	var req predictionsdto.SavePredictionsRequest
@@ -242,7 +277,7 @@ func (h *PredictionHandler) SavePredictions(c *gin.Context) {
 			return
 		}
 	}
-	failures := h.service.SavePredictions(c.Request.Context(), *user.SelectedTournamentID, participant.ID, user.ID, req.Predictions)
+	failures := h.service.SavePredictions(c.Request.Context(), ctx.tournamentID, ctx.participantID, ctx.userID, req.Predictions)
 	if len(failures) == 0 {
 		response.Success(c, http.StatusOK, nil)
 		return

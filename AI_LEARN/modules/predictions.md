@@ -38,7 +38,9 @@ The [stage repository](../../backend/internal/repository/tournament_stage.go) co
 
 [`get_view_stages`](../../backend/docs/predictions.md#list-stages-for-viewing-participants-predictions) uses the same repository to return [ViewTournamentStage](../../backend/internal/model/tournament_stage.go) rows for stages with at least one finished match. The query counts all matches and the finished subset independently of stage status and prediction records.
 
-`get_user_predictions` uses the [prediction repository](../../backend/internal/repository/predictions.go) to fetch a stage's matches, both teams and optional participant predictions in one query. The join on participant and match IDs yields at most one prediction per match. Matches are ordered by scheduled start and ID. An empty stage returns an empty array. Both single-stage routes return 404 for an unknown stage or one outside the selected tournament. The [HTTP integration test](../../backend/internal/handler/prediction_test.go) covers all four reads against PostgreSQL.
+The [prediction repository](../../backend/internal/repository/predictions.go) shares the `MatchWithTeams` projection and row scanner between two match lists. `get_user_predictions` includes all stage matches and joins at most one prediction per match for the active participant. [`get_finished_matches`](../../backend/docs/predictions.md#get-finished-matches) filters the match join by `finished` and never queries predictions. Stage details and scoring rules remain available through `get_stage`.
+
+Each list uses one query ordered by scheduled start and match ID. A left join preserves the stage when no matches qualify, yielding an empty array. All three single-stage reads return 404 for an unknown stage or one outside the selected tournament. The [HTTP integration test](../../backend/internal/handler/prediction_test.go) covers the stage and match reads against PostgreSQL.
 
 [Request DTOs](../../backend/internal/dto/predictions), [response projections](../../backend/internal/model/prediction.go) and the [client](../../frontend/src/api/predictions.ts) connect the two layers.
 

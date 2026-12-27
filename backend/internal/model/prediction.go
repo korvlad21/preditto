@@ -2,10 +2,14 @@ package model
 
 import "time"
 
+type MatchWithTeams struct {
+	Match    Match     `json:"match"`
+	HomeTeam MatchTeam `json:"home_team"`
+	AwayTeam MatchTeam `json:"away_team"`
+}
+
 type MatchWithPrediction struct {
-	Match      Match       `json:"match"`
-	HomeTeam   MatchTeam   `json:"home_team"`
-	AwayTeam   MatchTeam   `json:"away_team"`
+	MatchWithTeams
 	Prediction *Prediction `json:"prediction" extensions:"x-nullable"`
 }
 

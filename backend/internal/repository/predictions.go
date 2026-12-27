@@ -87,12 +87,78 @@ func (r *PredictionRepository) SavePrediction(ctx context.Context, tournamentID,
 	}
 }
 
+const matchWithTeamsColumns = `
+	m.id, m.home_score, m.away_score, m.scheduled_start_at, m.prediction_lock_at,
+	m.actual_start_at, m.finished_at, m.status,
+	home.id, home.name, home.short_name, home.logo_url,
+	away.id, away.name, away.short_name, away.logo_url`
+
+// A NULL match ID from the left join means the stage exists but has no matching fixtures.
+func scanMatchWithTeams(rows *sql.Rows, extra ...any) (*model.MatchWithTeams, error) {
+	var item model.MatchWithTeams
+	var matchID, homeID, awayID sql.NullInt64
+	var scheduledStart, predictionLock sql.NullTime
+	var status, homeName, awayName sql.NullString
+	dest := []any{
+		&matchID, &item.Match.HomeScore, &item.Match.AwayScore, &scheduledStart, &predictionLock,
+		&item.Match.ActualStartAt, &item.Match.FinishedAt, &status,
+		&homeID, &homeName, &item.HomeTeam.ShortName, &item.HomeTeam.LogoURL,
+		&awayID, &awayName, &item.AwayTeam.ShortName, &item.AwayTeam.LogoURL,
+	}
+	if err := rows.Scan(append(dest, extra...)...); err != nil {
+		return nil, err
+	}
+	if !matchID.Valid {
+		return nil, nil
+	}
+	item.Match.ID = matchID.Int64
+	item.Match.ScheduledStartAt = scheduledStart.Time
+	item.Match.PredictionLockAt = predictionLock.Time
+	item.Match.Status = status.String
+	item.HomeTeam.ID, item.HomeTeam.Name = homeID.Int64, homeName.String
+	item.AwayTeam.ID, item.AwayTeam.Name = awayID.Int64, awayName.String
+	return &item, nil
+}
+
+func (r *PredictionRepository) GetFinishedMatches(ctx context.Context, tournamentID, stageID int64) ([]model.MatchWithTeams, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT `+matchWithTeamsColumns+`
+		FROM tournament_stages s
+		LEFT JOIN matches m ON m.stage_id = s.id AND m.status = 'finished'
+		LEFT JOIN teams home ON home.id = m.home_team_id
+		LEFT JOIN teams away ON away.id = m.away_team_id
+		WHERE s.tournament_id = $1 AND s.id = $2
+		ORDER BY m.scheduled_start_at ASC, m.id ASC
+	`, tournamentID, stageID)
+	if err != nil {
+		return nil, fmt.Errorf("query finished matches: %w", err)
+	}
+	defer rows.Close()
+
+	var matches []model.MatchWithTeams
+	for rows.Next() {
+		item, err := scanMatchWithTeams(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan finished match: %w", err)
+		}
+		if item == nil {
+			matches = []model.MatchWithTeams{}
+			continue
+		}
+		matches = append(matches, *item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read finished matches: %w", err)
+	}
+	if matches == nil {
+		return nil, ErrNotFound
+	}
+	return matches, nil
+}
+
 func (r *PredictionRepository) GetUserPredictions(ctx context.Context, tournamentID, participantID, stageID int64) ([]model.MatchWithPrediction, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT m.id, m.home_score, m.away_score, m.scheduled_start_at, m.prediction_lock_at,
-		       m.actual_start_at, m.finished_at, m.status,
-		       home.id, home.name, home.short_name, home.logo_url,
-		       away.id, away.name, away.short_name, away.logo_url,
+		SELECT `+matchWithTeamsColumns+`,
 		       p.id, p.home_score, p.away_score, p.result_type, p.awarded_points
 		FROM tournament_stages s
 		LEFT JOIN matches m ON m.stage_id = s.id
@@ -109,32 +175,20 @@ func (r *PredictionRepository) GetUserPredictions(ctx context.Context, tournamen
 
 	var matches []model.MatchWithPrediction
 	for rows.Next() {
-		var item model.MatchWithPrediction
 		var prediction model.Prediction
-		var matchID, homeID, awayID, predictionID sql.NullInt64
-		var scheduledStart, predictionLock sql.NullTime
-		var status, homeName, awayName sql.NullString
+		var predictionID sql.NullInt64
 		var predictedHome, predictedAway sql.NullInt16
-		if err := rows.Scan(
-			&matchID, &item.Match.HomeScore, &item.Match.AwayScore, &scheduledStart, &predictionLock,
-			&item.Match.ActualStartAt, &item.Match.FinishedAt, &status,
-			&homeID, &homeName, &item.HomeTeam.ShortName, &item.HomeTeam.LogoURL,
-			&awayID, &awayName, &item.AwayTeam.ShortName, &item.AwayTeam.LogoURL,
+		match, err := scanMatchWithTeams(rows,
 			&predictionID, &predictedHome, &predictedAway, &prediction.ResultType, &prediction.AwardedPoints,
-		); err != nil {
+		)
+		if err != nil {
 			return nil, fmt.Errorf("scan stage match with prediction: %w", err)
 		}
-		// An existing empty stage produces one row with a NULL match ID.
-		if !matchID.Valid {
+		if match == nil {
 			matches = []model.MatchWithPrediction{}
 			continue
 		}
-		item.Match.ID = matchID.Int64
-		item.Match.ScheduledStartAt = scheduledStart.Time
-		item.Match.PredictionLockAt = predictionLock.Time
-		item.Match.Status = status.String
-		item.HomeTeam.ID, item.HomeTeam.Name = homeID.Int64, homeName.String
-		item.AwayTeam.ID, item.AwayTeam.Name = awayID.Int64, awayName.String
+		item := model.MatchWithPrediction{MatchWithTeams: *match}
 		if predictionID.Valid {
 			prediction.ID = predictionID.Int64
 			prediction.HomeScore, prediction.AwayScore = predictedHome.Int16, predictedAway.Int16

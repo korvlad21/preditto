@@ -38,7 +38,7 @@ HTTP 200 returns all stages, ordered by ascending sequence number and then stage
 
 `POST /api/predictions/get_view_stages` requires a Bearer access token and active participation in the tournament selected in the user's profile. It takes no parameters or body. Client-supplied IDs are ignored.
 
-HTTP 200 returns stages with at least one match whose status is `finished`, ordered by ascending `sequence_no` and then `id`. Eligibility depends only on match status, regardless of the stage status, timestamps, scores or saved predictions. The response includes the stage status, the total across all match statuses (`count_matches`) and the finished subset (`count_finished_matches`). It contains no participant predictions or personal progress.
+HTTP 200 returns stages with at least one match whose status is `finished`, ordered by descending `sequence_no` and then ascending `id`. Eligibility depends only on match status, regardless of the stage status, timestamps, scores or saved predictions. The response includes the stage status, the total across all match statuses (`count_matches`) and the finished subset (`count_finished_matches`). It contains no participant predictions or personal progress.
 
 ```json
 {
@@ -88,6 +88,34 @@ On HTTP 200, `data` contains every match of the stage, ordered by `scheduled_sta
 | `prediction` | `null` if this participant has no prediction for the match. Otherwise contains `id`, `home_score`, `away_score`, nullable `result_type` and nullable `awarded_points`. |
 
 Validation, error codes and cache headers follow [Get one stage](#get-one-stage). Both an unknown stage and a stage from another tournament return HTTP 404 with `TOURNAMENT_STAGE_NOT_FOUND`.
+
+## Get finished matches
+
+`POST /api/predictions/get_finished_matches` requires a Bearer access token and active participation in the selected tournament. Send a JSON body such as `{"id":6}`, where `id` is the required positive int64 stage ID. Query parameters and client-supplied tournament or participant IDs are ignored.
+
+HTTP 200 returns only matches with status `finished`, ordered by ascending `scheduled_start_at` and then `id`. Stage status, available scores, timestamps and saved predictions do not affect eligibility. Each item contains the same `match`, `home_team` and `away_team` fields as [Get matches with my predictions](#get-matches-with-my-predictions), including `prediction_lock_at`. The `prediction` field is omitted entirely. Unknown scores and actual start or finish times remain null.
+
+```json
+{
+  "success": true,
+  "data": [{
+    "match": {
+      "id": 31,
+      "home_score": 1,
+      "away_score": 0,
+      "scheduled_start_at": "2026-11-25T21:00:00Z",
+      "prediction_lock_at": "2026-11-25T20:55:00Z",
+      "actual_start_at": "2026-11-25T21:01:00Z",
+      "finished_at": "2026-11-25T22:52:00Z",
+      "status": "finished"
+    },
+    "home_team": {"id": 5, "name": "Test team", "short_name": null, "logo_url": null},
+    "away_team": {"id": 6, "name": "Away", "short_name": "AWY", "logo_url": "/away.png"}
+  }]
+}
+```
+
+An existing stage with no finished matches returns `{"success":true,"data":[]}`. An unknown stage or a stage outside the selected tournament returns HTTP 404 with `TOURNAMENT_STAGE_NOT_FOUND`. Validation, errors and cache headers follow [Get one stage](#get-one-stage). Use that endpoint separately for stage details, total match count and scoring rules.
 
 ## Save a prediction
 
