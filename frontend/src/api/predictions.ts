@@ -1,11 +1,15 @@
 import type { MatchSaveError, MatchWithPredictionDto, SavePredictionRequest } from '../types/prediction.ts'
-import type { TournamentStageDto } from '../types/tournament.ts'
+import type { TournamentStageDto, ViewTournamentStageDto } from '../types/tournament.ts'
 import { ApiError } from './client.ts'
 import { authPost } from './session.ts'
 
 // The server resolves the tournament and participant from the authenticated user.
 export function getPredictionStages(): Promise<TournamentStageDto[]> {
   return authPost<TournamentStageDto[]>('/api/predictions/get_stages')
+}
+
+export function getViewStages(): Promise<ViewTournamentStageDto[]> {
+  return authPost<ViewTournamentStageDto[]>('/api/predictions/get_view_stages')
 }
 
 export function getPredictionStage(id: number): Promise<TournamentStageDto> {

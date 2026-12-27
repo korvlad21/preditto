@@ -5,14 +5,15 @@ import { formatCountdown } from '../../i18n/format.ts'
 import type { TournamentStageStatus } from '../../types/tournament.ts'
 import './TournamentStageCard.css'
 
-interface TournamentStageCardProps {
+type TournamentStageCardProps = {
   name: string
   status: TournamentStageStatus
   matchCount: number
-  predictionCount: number
-  predictionsOpenAt?: string | null
   onViewMatches: () => void
-}
+} & (
+  | { predictionCount: number; predictionsOpenAt?: string | null }
+  | { finishedMatchCount: number }
+)
 
 function OpeningCountdown({ opensAt }: { opensAt: string }) {
   const { t, i18n } = useTranslation()
@@ -30,24 +31,28 @@ function OpeningCountdown({ opensAt }: { opensAt: string }) {
   )
 }
 
-export default function TournamentStageCard({
-  name, status, matchCount, predictionCount, predictionsOpenAt, onViewMatches,
-}: TournamentStageCardProps) {
+export default function TournamentStageCard(props: TournamentStageCardProps) {
+  const { name, status, matchCount, onViewMatches } = props
   const { t, i18n } = useTranslation()
   const titleId = useId()
   const progressId = useId()
-  const filled = matchCount === 0 ? 0 : predictionCount
+  const viewing = 'finishedMatchCount' in props
+  const predictionsOpenAt = viewing ? null : props.predictionsOpenAt
+  const count = viewing ? props.finishedMatchCount : props.predictionCount
+  const filled = matchCount === 0 ? 0 : count
   const percent = matchCount === 0 ? 0 : Math.round(filled / matchCount * 100)
 
   return (
     <article className={`stage-card stage-card--${status}`} aria-labelledby={titleId}>
       <h2 id={titleId}>{name}</h2>
       <p className="stage-card__matches">{t('stage.matches', { count: matchCount })}</p>
-      <span className="stage-card__status">{t(`stage.${status}`)}</span>
+      <span className="stage-card__status">
+        {viewing && status !== 'cancelled' ? t(`viewStage.${status}`) : t(`stage.${status}`)}
+      </span>
 
       <div className="stage-card__row">
         <div>
-          <p id={progressId}>{t('stage.filled')}:</p>
+          <p id={progressId}>{t(viewing ? 'viewStage.played' : 'stage.filled')}:</p>
           <strong>{t('stage.progress', { filled, total: matchCount })}</strong>
         </div>
         <div
@@ -68,7 +73,7 @@ export default function TournamentStageCard({
         <OpeningCountdown key={predictionsOpenAt} opensAt={predictionsOpenAt} />
       )}
 
-      {matchCount > 0 && (
+      {(viewing || matchCount > 0) && (
         <button
           type="button"
           className="stage-card__action ui-button-outline"

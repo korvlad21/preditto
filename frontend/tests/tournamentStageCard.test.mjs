@@ -19,12 +19,15 @@ const vite = await createServer({
 })
 after(() => vite.close())
 const { default: Card } = await vite.ssrLoadModule('/src/components/TournamentStageCard/TournamentStageCard.tsx')
+const { default: ToastProvider } = await vite.ssrLoadModule('/src/components/Toast/ToastProvider.tsx')
 const { default: StageGroups } = await vite.ssrLoadModule('/src/pages/PredictionsPage/StageGroups.tsx')
+const { default: StageGrid } = await vite.ssrLoadModule('/src/pages/PredictionsPage/StageGrid.tsx')
+const { getViewStages } = await vite.ssrLoadModule('/src/api/predictions.ts')
 
 function renderLocalized(element, lng) {
   const i18n = createInstance()
   i18n.init({ lng, initAsync: false, resources: { ru: { translation: ru }, en: { translation: en } } })
-  return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, element))
+  return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(ToastProvider, null, element)))
 }
 
 function render(props, lng = 'ru') {
@@ -119,4 +122,36 @@ test('a tournament with only active stages has no empty tabs', () => {
   const html = renderGroups(['active'], 'en')
   assert.match(html, /Current predictions.*Round 1/)
   assert.doesNotMatch(html, /role="tablist"/)
+})
+
+test('view stages use the authenticated POST without a body and preserve API order', async (t) => {
+  const tokens = { access_token: 'test', refresh_token: 'refresh', access_expires_at: Date.now() + 60000 }
+  globalThis.window = { sessionStorage: { getItem: () => JSON.stringify(tokens) } }
+  t.after(() => { delete globalThis.window })
+  const stages = [
+    { id: 4, name: 'First', status: 'finished', count_matches: 8, count_finished_matches: 8 },
+    { id: 1, name: 'Next', status: 'active', count_matches: 3, count_finished_matches: 2 },
+    { id: 3, name: 'Later', status: 'planned', count_matches: 4, count_finished_matches: 1 },
+    { id: 2, name: 'Last', status: 'cancelled', count_matches: 0, count_finished_matches: 0 },
+  ]
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    assert.equal(path, '/api/predictions/get_view_stages')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.Authorization, 'Bearer test')
+    assert.equal(options.body, undefined)
+    return Response.json({ success: true, data: stages })
+  })
+  const data = await getViewStages()
+  assert.deepEqual(data, stages)
+  for (const [lng, dictionary] of [['ru', ru], ['en', en]]) {
+    const html = renderLocalized(createElement(MemoryRouter, null, createElement(StageGrid, { stages: data })), lng)
+    assert.match(html, /First.*100%.*Next.*67%.*Later.*25%.*Last.*0%/)
+    assert.equal(html.split(dictionary.stage.viewMatches).length - 1, stages.length)
+    assert.match(html, lng === 'ru' ? /Сыграно матчей:.*2 из 3.*0 из 0/ : /Matches played:.*2 of 3.*0 of 0/)
+    assert.ok(html.includes(dictionary.viewStage.active))
+    assert.ok(html.includes(dictionary.viewStage.finished))
+    assert.ok(!html.includes(dictionary.stage.filled))
+    assert.ok(!html.includes(dictionary.stage.active))
+    assert.doesNotMatch(html, /role="tablist"|role="timer"|NaN|Infinity/)
+  }
 })

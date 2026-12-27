@@ -39,8 +39,7 @@ export type TournamentStatus = 'active' | 'upcoming' | 'finished'
 
 export type TournamentStageStatus = 'active' | 'planned' | 'finished' | 'cancelled'
 
-// model.TournamentStage, including progress for the current participant.
-export interface TournamentStageDto {
+interface StageDto {
   id: number
   tournament_id: number
   code: string
@@ -48,11 +47,20 @@ export interface TournamentStageDto {
   stage_kind: 'group' | 'round' | 'play-off'
   sequence_no: number
   status: TournamentStageStatus
+  count_matches: number
+}
+
+// model.TournamentStage, including progress for the current participant.
+export interface TournamentStageDto extends StageDto {
   predictions_open_at: string | null
   outcome_points: number
   exact_score_points: number
-  count_matches: number
   count_predictions: number
+}
+
+// model.ViewTournamentStage, including match progress across the stage.
+export interface ViewTournamentStageDto extends StageDto {
+  count_finished_matches: number
 }
 
 // UI model built by toTournament(). Optional fields are absent when the API has no data

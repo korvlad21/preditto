@@ -19,7 +19,7 @@ const NAV_ITEMS: NavItem[] = [
 
 function PredictionsMenu() {
   const { t } = useTranslation()
-  const predictions = useMatch('/predictions')
+  const predictions = useMatch('/predictions/*')
   const stage = useMatch('/prediction/stage/:stageId')
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -65,8 +65,11 @@ function PredictionsMenu() {
       </button>
       {open && (
         <div id={menuId} className="app-nav__popup ui-panel">
-          <NavLink to="/predictions" onClick={() => setOpen(false)}>
+          <NavLink to="/predictions" end onClick={() => setOpen(false)}>
             {t('nav.createPrediction')}
+          </NavLink>
+          <NavLink to="/predictions/view" onClick={() => setOpen(false)}>
+            {t('predictions.viewTitle')}
           </NavLink>
         </div>
       )}

@@ -1,32 +1,12 @@
 import { useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
 import { ChevronDownIcon } from '../../components/Icons/Icons.tsx'
-import TournamentStageCard from '../../components/TournamentStageCard/TournamentStageCard.tsx'
 import type { TournamentStageDto } from '../../types/tournament.ts'
+import StageGrid from './StageGrid.tsx'
 
 const TABS = ['past', 'upcoming'] as const
 type Tab = typeof TABS[number]
 const PREVIEW_COUNT = 3
-
-function StageGrid({ stages }: { stages: TournamentStageDto[] }) {
-  const navigate = useNavigate()
-  return (
-    <div className="predictions-grid">
-      {stages.map((stage) => (
-        <TournamentStageCard
-          key={stage.id}
-          name={stage.name}
-          status={stage.status}
-          matchCount={stage.count_matches}
-          predictionCount={stage.count_predictions}
-          predictionsOpenAt={stage.predictions_open_at}
-          onViewMatches={() => navigate(`/prediction/stage/${stage.id}`)}
-        />
-      ))}
-    </div>
-  )
-}
 
 function StagePanel({ id, selected, stages }: {
   id: string
