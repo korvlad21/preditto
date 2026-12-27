@@ -117,6 +117,29 @@ func (h *PredictionHandler) GetStage(c *gin.Context) {
 	respondStageRead(c, stage, err)
 }
 
+// GetViewStage returns one stage with scoring rules and match progress.
+// @Summary Get a stage for viewing participants' predictions
+// @Tags Predictions
+// @Description Requires active participation in the selected tournament. Counts all matches and those with status finished, regardless of stage status. Stages with no matches return both counts as zero. Cache-Control: no-store.
+// @Accept json
+// @Param request body predictionsdto.GetStageRequest true "JSON request body"
+// @Produce json
+// @Success 200 {object} apidocs.Success{data=model.ViewTournamentStage}
+// @Failure 400 {object} apidocs.Error "INVALID_REQUEST (invalid body or missing/invalid id)"
+// @Failure 401 {object} apidocs.Error "UNAUTHORIZED"
+// @Failure 404 {object} apidocs.Error "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or TOURNAMENT_STAGE_NOT_FOUND"
+// @Failure 500 {object} apidocs.Error "INTERNAL_ERROR"
+// @Security BearerAuth
+// @Router /api/predictions/get_view_stage [post]
+func (h *PredictionHandler) GetViewStage(c *gin.Context) {
+	req := bindStageRead(c)
+	if req == nil {
+		return
+	}
+	stage, err := h.service.GetViewStage(c.Request.Context(), req.tournamentID, req.stageID)
+	respondStageRead(c, stage, err)
+}
+
 // GetFinishedMatches returns only finished matches and their teams.
 // @Summary Get finished matches for a tournament stage
 // @Tags Predictions

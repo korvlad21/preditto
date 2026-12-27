@@ -29,6 +29,10 @@ func (s *PredictionService) GetStage(ctx context.Context, tournamentID, particip
 	return s.stages.GetStage(ctx, tournamentID, participantID, stageID)
 }
 
+func (s *PredictionService) GetViewStage(ctx context.Context, tournamentID, stageID int64) (model.ViewTournamentStage, error) {
+	return s.stages.GetViewStage(ctx, tournamentID, stageID)
+}
+
 func (s *PredictionService) GetFinishedMatches(ctx context.Context, tournamentID, stageID int64) ([]model.MatchWithTeams, error) {
 	return s.predictions.GetFinishedMatches(ctx, tournamentID, stageID)
 }

@@ -764,6 +764,81 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/predictions/get_view_stage": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Requires active participation in the selected tournament. Counts all matches and those with status finished, regardless of stage status. Stages with no matches return both counts as zero. Cache-Control: no-store.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Predictions"
+                ],
+                "summary": "Get a stage for viewing participants' predictions",
+                "parameters": [
+                    {
+                        "description": "JSON request body",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/predictions.GetStageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/apidocs.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.ViewTournamentStage"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST (invalid body or missing/invalid id)",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHORIZED",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or TOURNAMENT_STAGE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/api/predictions/get_view_stages": {
             "post": {
                 "security": [
@@ -2260,13 +2335,16 @@ const docTemplate = `{
                     "description": "Matches with status finished.",
                     "type": "integer",
                     "format": "int64",
-                    "minimum": 1
+                    "minimum": 0
                 },
                 "count_matches": {
                     "description": "Total matches in this stage, across all match statuses.",
                     "type": "integer",
                     "format": "int64",
-                    "minimum": 1
+                    "minimum": 0
+                },
+                "exact_score_points": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "integer",
@@ -2274,6 +2352,14 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "outcome_points": {
+                    "type": "integer"
+                },
+                "predictions_open_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "x-nullable": true
                 },
                 "sequence_no": {
                     "type": "integer"

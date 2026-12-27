@@ -51,16 +51,20 @@ func (r *TournamentStageRepository) GetStages(ctx context.Context, tournamentID,
 	return stages, nil
 }
 
+const viewTournamentStageSelect = `
+	SELECT s.id, s.tournament_id, s.code, s.name, s.stage_kind, s.sequence_no,
+	       s.status, s.predictions_open_at, s.outcome_points, s.exact_score_points,
+	       COUNT(m.id) AS count_matches,
+	       COUNT(m.id) FILTER (WHERE m.status = 'finished') AS count_finished_matches
+	FROM tournament_stages s
+	LEFT JOIN matches m ON m.stage_id = s.id
+	WHERE s.tournament_id = $1
+`
+
 func (r *TournamentStageRepository) GetViewStages(ctx context.Context, tournamentID int64) ([]model.ViewTournamentStage, error) {
-	rows, err := r.db.QueryContext(ctx, `
-		SELECT s.id, s.tournament_id, s.code, s.name, s.stage_kind, s.sequence_no, s.status,
-		       COUNT(*) AS count_matches,
-		       COUNT(*) FILTER (WHERE m.status = 'finished') AS count_finished_matches
-		FROM tournament_stages s
-		JOIN matches m ON m.stage_id = s.id
-		WHERE s.tournament_id = $1
+	rows, err := r.db.QueryContext(ctx, viewTournamentStageSelect+`
 		GROUP BY s.id
-		HAVING COUNT(*) FILTER (WHERE m.status = 'finished') > 0
+		HAVING COUNT(m.id) FILTER (WHERE m.status = 'finished') > 0
 		ORDER BY s.sequence_no DESC, s.id ASC
 	`, tournamentID)
 	if err != nil {
@@ -70,9 +74,8 @@ func (r *TournamentStageRepository) GetViewStages(ctx context.Context, tournamen
 
 	stages := make([]model.ViewTournamentStage, 0)
 	for rows.Next() {
-		var stage model.ViewTournamentStage
-		if err := rows.Scan(&stage.ID, &stage.TournamentID, &stage.Code, &stage.Name, &stage.StageKind,
-			&stage.SequenceNo, &stage.Status, &stage.CountMatches, &stage.CountFinishedMatches); err != nil {
+		stage, err := scanViewTournamentStage(rows)
+		if err != nil {
 			return nil, fmt.Errorf("scan view stage: %w", err)
 		}
 		stages = append(stages, stage)
@@ -81,6 +84,29 @@ func (r *TournamentStageRepository) GetViewStages(ctx context.Context, tournamen
 		return nil, fmt.Errorf("read view stages: %w", err)
 	}
 	return stages, nil
+}
+
+func (r *TournamentStageRepository) GetViewStage(ctx context.Context, tournamentID, stageID int64) (model.ViewTournamentStage, error) {
+	row := r.db.QueryRowContext(ctx, viewTournamentStageSelect+`
+		AND s.id = $2
+		GROUP BY s.id
+	`, tournamentID, stageID)
+	stage, err := scanViewTournamentStage(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.ViewTournamentStage{}, ErrNotFound
+	}
+	if err != nil {
+		return model.ViewTournamentStage{}, fmt.Errorf("get view stage: %w", err)
+	}
+	return stage, nil
+}
+
+func scanViewTournamentStage(row interface{ Scan(...any) error }) (model.ViewTournamentStage, error) {
+	var stage model.ViewTournamentStage
+	err := row.Scan(&stage.ID, &stage.TournamentID, &stage.Code, &stage.Name, &stage.StageKind,
+		&stage.SequenceNo, &stage.Status, &stage.PredictionsOpenAt, &stage.OutcomePoints,
+		&stage.ExactScorePoints, &stage.CountMatches, &stage.CountFinishedMatches)
+	return stage, err
 }
 
 func (r *TournamentStageRepository) GetStage(ctx context.Context, tournamentID, participantID, stageID int64) (model.TournamentStage, error) {

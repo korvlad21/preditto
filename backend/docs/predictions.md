@@ -38,7 +38,7 @@ HTTP 200 returns all stages, ordered by ascending sequence number and then stage
 
 `POST /api/predictions/get_view_stages` requires a Bearer access token and active participation in the tournament selected in the user's profile. It takes no parameters or body. Client-supplied IDs are ignored.
 
-HTTP 200 returns stages with at least one match whose status is `finished`, ordered by descending `sequence_no` and then ascending `id`. Eligibility depends only on match status, regardless of the stage status, timestamps, scores or saved predictions. The response includes the stage status, the total across all match statuses (`count_matches`) and the finished subset (`count_finished_matches`). It contains no participant predictions or personal progress.
+HTTP 200 returns stages with at least one match whose status is `finished`, ordered by descending `sequence_no` and then ascending `id`. Eligibility depends only on match status, regardless of the stage status, timestamps, scores or saved predictions. Each stage includes the nullable opening time, scoring rules, the total across all match statuses (`count_matches`) and the finished subset (`count_finished_matches`). Both counts are positive in this list. The response contains no participant predictions or personal progress.
 
 ```json
 {
@@ -51,6 +51,9 @@ HTTP 200 returns stages with at least one match whose status is `finished`, orde
     "stage_kind": "group",
     "sequence_no": 2,
     "status": "active",
+    "predictions_open_at": "2026-09-01T00:00:00Z",
+    "outcome_points": 1,
+    "exact_score_points": 3,
     "count_matches": 18,
     "count_finished_matches": 9
   }]
@@ -74,6 +77,12 @@ HTTP 200 returns the stage object directly in `data`. It has the same fields and
 | 404 | TOURNAMENT_NOT_SELECTED | The user's profile has no tournament selection |
 | 404 | TOURNAMENT_STAGE_NOT_FOUND | No stage with this ID in the selected tournament |
 | 500 | INTERNAL_ERROR | Internal lookup or processing failure |
+
+## Get one stage for viewing predictions
+
+`POST /api/predictions/get_view_stage` requires a Bearer access token and active participation in the selected tournament. Send a JSON body such as `{"id":2}` with a positive int64 stage ID. Query parameters and client-supplied tournament and participant IDs are ignored.
+
+HTTP 200 returns a single object in `data` with the same fields as an item in [the view stage list](#list-stages-for-viewing-participants-predictions). The lookup includes stages with no finished matches (`count_finished_matches` is zero). If the stage has no matches, both counts are zero. Validation, errors and cache headers follow [Get one stage](#get-one-stage). A missing stage or one outside the selected tournament returns HTTP 404 with `TOURNAMENT_STAGE_NOT_FOUND`.
 
 ## Get matches with my predictions
 
@@ -115,7 +124,7 @@ HTTP 200 returns only matches with status `finished`, ordered by ascending `sche
 }
 ```
 
-An existing stage with no finished matches returns `{"success":true,"data":[]}`. An unknown stage or a stage outside the selected tournament returns HTTP 404 with `TOURNAMENT_STAGE_NOT_FOUND`. Validation, errors and cache headers follow [Get one stage](#get-one-stage). Use that endpoint separately for stage details, total match count and scoring rules.
+An existing stage with no finished matches returns `{"success":true,"data":[]}`. An unknown stage or a stage outside the selected tournament returns HTTP 404 with `TOURNAMENT_STAGE_NOT_FOUND`. Validation, errors and cache headers follow [Get one stage](#get-one-stage). Use [get_view_stage](#get-one-stage-for-viewing-predictions) for stage details, match counts and scoring rules.
 
 ## Save a prediction
 
