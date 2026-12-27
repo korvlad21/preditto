@@ -61,7 +61,7 @@ func (r *TournamentStageRepository) GetViewStages(ctx context.Context, tournamen
 		WHERE s.tournament_id = $1
 		GROUP BY s.id
 		HAVING COUNT(*) FILTER (WHERE m.status = 'finished') > 0
-		ORDER BY s.sequence_no ASC, s.id ASC
+		ORDER BY s.sequence_no DESC, s.id ASC
 	`, tournamentID)
 	if err != nil {
 		return nil, fmt.Errorf("query view stages: %w", err)
