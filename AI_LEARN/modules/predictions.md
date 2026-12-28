@@ -22,7 +22,7 @@ At `/predictions/view`, the shared [StageGrid](../../frontend/src/pages/Predicti
 
 ### Finished matches
 
-The [participant stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) requests `get_view_stage` and `get_finished_matches` in parallel. It shares the editor's panel, progress and scoring components. Progress uses the stage counts even when the match list is empty. Invalid or unavailable stages redirect to `/predictions/view`. The [finished match grid](../../frontend/src/pages/PredictionStagePage/FinishedMatchGrid.tsx) preserves API order and displays scheduled times in the viewer's time zone. Missing scores display as dashes. The match action shows a localized information toast.
+The [participant stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) requests `get_view_stage` and `get_finished_matches` in parallel. It shares the editor's panel, progress and scoring components. Invalid or unavailable stages and stages with `count_finished_matches < 1` redirect to `/predictions/view`. The [finished match grid](../../frontend/src/pages/PredictionStagePage/FinishedMatchGrid.tsx) preserves API order and displays scheduled times in the viewer's time zone. Missing scores display as dashes. The match action shows a localized information toast.
 
 ### Frontend stage editor
 

@@ -159,7 +159,9 @@ export function ViewPredictionStagePage() {
           loading={t('viewStage.loading')}
           loadError={t('errors.finishedMatches')}
         >
-          {([stage, matches]) => (
+          {([stage, matches]) => stage.count_finished_matches < 1 ? (
+            <Navigate to={viewStagesPath} replace />
+          ) : (
             <>
               <div className="prediction-stage__overview">
                 <StageSummary stage={stage} />
