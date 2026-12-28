@@ -21,10 +21,13 @@ export interface PredictionDto {
   awarded_points: number | null
 }
 
-export interface MatchWithPredictionDto {
+export interface MatchWithTeamsDto {
   match: MatchDto
   home_team: MatchTeam
   away_team: MatchTeam
+}
+
+export interface MatchWithPredictionDto extends MatchWithTeamsDto {
   prediction: PredictionDto | null
 }
 

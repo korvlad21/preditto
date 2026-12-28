@@ -1,18 +1,16 @@
 import { useNavigate } from 'react-router'
-import { useToast } from '../../components/Toast/useToast.ts'
 import TournamentStageCard from '../../components/TournamentStageCard/TournamentStageCard.tsx'
 import type { TournamentStageDto, ViewTournamentStageDto } from '../../types/tournament.ts'
 
 export default function StageGrid({ stages }: { stages: TournamentStageDto[] | ViewTournamentStageDto[] }) {
   const navigate = useNavigate()
-  const toast = useToast()
   return (
     <div className="predictions-grid">
       {stages.map((stage) => {
         const cardProps = 'count_finished_matches' in stage
           ? {
               finishedMatchCount: stage.count_finished_matches,
-              onViewMatches: () => toast.info('viewStage.unavailable'),
+              onViewMatches: () => navigate(`/prediction/view/stage/${stage.id}`),
             }
           : {
               predictionCount: stage.count_predictions,

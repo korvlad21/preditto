@@ -1,4 +1,4 @@
-import type { MatchSaveError, MatchWithPredictionDto, SavePredictionRequest } from '../types/prediction.ts'
+import type { MatchSaveError, MatchWithPredictionDto, MatchWithTeamsDto, SavePredictionRequest } from '../types/prediction.ts'
 import type { TournamentStageDto, ViewTournamentStageDto } from '../types/tournament.ts'
 import { ApiError } from './client.ts'
 import { authPost } from './session.ts'
@@ -14,6 +14,14 @@ export function getViewStages(): Promise<ViewTournamentStageDto[]> {
 
 export function getPredictionStage(id: number): Promise<TournamentStageDto> {
   return authPost<TournamentStageDto>('/api/predictions/get_stage', { id })
+}
+
+export function getViewStage(id: number): Promise<ViewTournamentStageDto> {
+  return authPost<ViewTournamentStageDto>('/api/predictions/get_view_stage', { id })
+}
+
+export function getFinishedMatches(id: number): Promise<MatchWithTeamsDto[]> {
+  return authPost<MatchWithTeamsDto[]>('/api/predictions/get_finished_matches', { id })
 }
 
 export function getUserPredictions(id: number): Promise<MatchWithPredictionDto[]> {

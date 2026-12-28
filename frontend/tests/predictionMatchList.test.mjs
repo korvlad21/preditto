@@ -18,9 +18,11 @@ const vite = await createServer({
 after(() => vite.close())
 const path = '/src/components/PredictionMatchList/'
 const { default: List } = await vite.ssrLoadModule(path + 'PredictionMatchList.tsx')
+const { default: FinishedMatchGrid } = await vite.ssrLoadModule('/src/pages/PredictionStagePage/FinishedMatchGrid.tsx')
+const { default: ToastProvider } = await vite.ssrLoadModule('/src/components/Toast/ToastProvider.tsx')
 const { predictionWindow, secondsRemaining } = await vite.ssrLoadModule(path + 'predictionWindow.ts')
 const { mergePredictions, savedScore, submissions } = await vite.ssrLoadModule(path + 'predictionEditor.ts')
-const { savePrediction, savePredictions } = await vite.ssrLoadModule('/src/api/predictions.ts')
+const { getViewStage, getFinishedMatches, savePrediction, savePredictions } = await vite.ssrLoadModule('/src/api/predictions.ts')
 const { formatMatchTime } = await vite.ssrLoadModule('/src/i18n/format.ts')
 
 const stage = { status: 'active', predictions_open_at: '2026-09-01T16:00:00+04:00' }
@@ -36,13 +38,35 @@ const fixture = {
 const saved = { home_score: 0, away_score: 0, result_type: null, awarded_points: null }
 const finished = { ...match, status: 'finished', home_score: 2, away_score: 1 }
 
-function render(matches, lng = 'ru', mode = 'edit') {
+function renderLocalized(element, lng) {
   const i18n = createInstance()
   i18n.init({ lng, initAsync: false, resources: { ru: { translation: ru }, en: { translation: en } } })
+  return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, element))
+}
+
+function render(matches, lng = 'ru', mode = 'edit') {
   const editor = { busy: null, onChange() {}, onSave() {} }
   const props = mode === 'edit' ? { mode, matches, stage, editor } : { mode, matches }
-  return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(List, props)))
+  return renderLocalized(createElement(List, props), lng)
 }
+
+test('finished cards preserve API order, distinguish missing scores from zero and handle missing logos', () => {
+  const teams = { home_team: fixture.home_team, away_team: fixture.away_team }
+  const rows = [
+    { ...teams, match: { ...finished, id: 9, home_score: 0, away_score: 0 } },
+    { ...teams, match: { ...finished, home_score: null } },
+  ]
+  for (const [lng, dictionary] of [['ru', ru], ['en', en]]) {
+    const grid = (matches) => renderLocalized(createElement(ToastProvider, null, createElement(FinishedMatchGrid, { matches })), lng)
+    const html = grid(rows)
+    assert.match(html.replace(/<[^>]+>/g, ''), /Team A.*0 : 0.*Team B.*Team A.*— : 1.*Team B/)
+    assert.match(html, /team-logo--fallback.*TA.*src="\/b.svg"/)
+    assert.ok(html.includes(formatMatchTime(match.scheduled_start_at, lng, ' · ')))
+    assert.equal(html.split(dictionary.viewStage.viewPredictions).length - 1, rows.length)
+    assert.doesNotMatch(html, /<input|role="timer"/)
+    assert.ok(grid([]).includes(dictionary.viewStage.empty))
+  }
+})
 
 test('the deadline is exclusive and independent of kickoff and UTC offset', () => {
   const window = predictionWindow(stage, match)
@@ -173,10 +197,30 @@ test('failed refresh preserves acknowledged scores without double counting or re
   assert.deepEqual(afterRead[2].draft, changed)
 })
 
-test('authorized save requests use the Swagger bodies and reject ambiguous batch failures', async (t) => {
+function mockSession(t) {
   const tokens = { access_token: 'test', refresh_token: 'test', access_expires_at: Date.now() + 60000 }
   globalThis.window = { sessionStorage: { getItem: () => JSON.stringify(tokens) } }
   t.after(() => { delete globalThis.window })
+}
+
+test('stage and finished match reads post only the stage ID with authorization', async (t) => {
+  mockSession(t)
+  const responses = {
+    '/api/predictions/get_view_stage': { id: 6, count_matches: 18, count_finished_matches: 0 },
+    '/api/predictions/get_finished_matches': [],
+  }
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.Authorization, 'Bearer test')
+    assert.deepEqual(JSON.parse(options.body), { id: 6 })
+    return Response.json({ success: true, data: responses[path] })
+  })
+  assert.deepEqual(await getViewStage(6), responses['/api/predictions/get_view_stage'])
+  assert.deepEqual(await getFinishedMatches(6), [])
+})
+
+test('authorized save requests use the Swagger bodies and reject ambiguous batch failures', async (t) => {
+  mockSession(t)
   const requests = []
   let response
   t.mock.method(globalThis, 'fetch', async (path, options) => {

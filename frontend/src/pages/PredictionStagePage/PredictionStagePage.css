@@ -226,6 +226,51 @@ body:has(.prediction-errors[open]) {
   }
 }
 
+.prediction-stage--view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.prediction-stage__overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+
+  .prediction-stage__summary {
+    grid-template-rows: 1fr auto;
+  }
+
+  .prediction-stage__rules {
+    grid-template-columns: 1fr;
+    font-size: 15px;
+
+    .ui-panel {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 9px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: rgba(47, 107, 255, 0.06);
+      box-shadow: none;
+    }
+
+    h2 {
+      margin: 0;
+    }
+  }
+}
+
+.prediction-stage__points {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  span + span {
+    padding-left: 14px;
+    border-left: 1px solid var(--ui-border);
+  }
+}
+
 @media (max-width: 1120px) {
   .prediction-stage {
     grid-template-columns: minmax(0, 1fr);
@@ -233,6 +278,20 @@ body:has(.prediction-errors[open]) {
 
   .prediction-stage__rules {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .prediction-stage__overview {
+    grid-template-columns: minmax(0, 1fr);
+
+    .prediction-stage__rules .ui-panel {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      align-items: center;
+      padding: 12px;
+    }
   }
 }
 

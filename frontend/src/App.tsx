@@ -9,7 +9,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage.ts
 import HomePage from './pages/HomePage/HomePage.tsx'
 import LoginPage from './pages/LoginPage/LoginPage.tsx'
 import PredictionsPage, { ViewPredictionsPage } from './pages/PredictionsPage/PredictionsPage.tsx'
-import PredictionStagePage from './pages/PredictionStagePage/PredictionStagePage.tsx'
+import PredictionStagePage, { ViewPredictionStagePage } from './pages/PredictionStagePage/PredictionStagePage.tsx'
 import ChangePasswordPage from './pages/ChangePasswordPage/ChangePasswordPage.tsx'
 import ProfileEditPage from './pages/ProfileEditPage/ProfileEditPage.tsx'
 import ProfilePage from './pages/ProfilePage/ProfilePage.tsx'
@@ -51,7 +51,9 @@ function App() {
             <Route path="/tournaments" element={<TournamentsPage />} />
             <Route path="/predictions" element={<PredictionsPage />} />
             <Route path="/predictions/view" element={<ViewPredictionsPage />} />
+            <Route path="/prediction/view" element={<Navigate to="/predictions/view" replace />} />
             <Route path="/prediction/stage/:stageId" element={<PredictionStagePage />} />
+            <Route path="/prediction/view/stage/:stageId?" element={<ViewPredictionStagePage />} />
           </Route>
         </Route>
 

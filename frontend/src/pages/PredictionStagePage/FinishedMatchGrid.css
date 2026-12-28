@@ -1,0 +1,111 @@
+.finished-matches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+}
+
+.finished-match {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(14px, 1.4vw, 19px);
+  border: 1px solid rgba(97, 136, 235, 0.38);
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(47, 107, 255, 0.13), rgba(47, 107, 255, 0.03));
+  color: var(--ui-text);
+  letter-spacing: normal;
+  font: 650 16px/1.25 var(--ui-font);
+
+  .ui-button-outline {
+    position: relative;
+    margin-top: auto;
+    padding: 0 30px;
+    height: 38px;
+    background: linear-gradient(180deg, #1c3874, #142960);
+    border-color: #375eae;
+    color: #e8efff;
+    font: 600 15px/1.25 var(--ui-font);
+
+    svg {
+      position: absolute;
+      right: 10px;
+      width: 16px;
+    }
+
+    &:hover {
+      border-color: var(--ui-link);
+      background: #21448e;
+    }
+  }
+}
+
+.finished-match__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ui-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+
+  time {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: #99baff;
+  }
+}
+
+.finished-match__result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  text-align: center;
+
+  strong {
+    font: 750 clamp(26px, 2.4vw, 32px)/40px var(--ui-font);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    span {
+      color: #99baff;
+    }
+  }
+}
+
+.finished-match__team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  /* Give names more room below the score without moving the logos. */
+  margin-inline: -8px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (max-width: 1024px) {
+  .finished-matches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .finished-matches {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 16px;
+    gap: 12px;
+  }
+
+  .finished-match .ui-button-outline {
+    height: 44px;
+  }
+}

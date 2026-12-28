@@ -122,6 +122,7 @@
     "stages": "Could not load tournament stages",
     "stageMissing": "Tournament stage not found",
     "stageMatches": "Could not load the stage and predictions",
+    "finishedMatches": "Could not load the stage and finished matches",
     "inactiveParticipant": "You are not an active participant in this tournament",
     "tournamentMissing": "Tournament not found. It may have been removed.",
     "participant": "You must be a participant to select this tournament",
@@ -199,7 +200,12 @@
     "finished": "Stage finished",
     "planned": "Stage scheduled",
     "played": "Matches played",
-    "unavailable": "Viewing participants’ predictions by match is not available yet"
+    "outcome": "Outcome",
+    "loading": "Loading stage matches…",
+    "empty": "No matches have finished in this stage yet",
+    "matchNumber": "No. {{number, number}}",
+    "viewPredictions": "View predictions",
+    "unavailable": "This feature isn’t available yet"
   },
   "predictionStage": {
     "back": "Back to tournament stages",

@@ -1,33 +1,46 @@
 import { useCallback, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
-import { getPredictionStage, getUserPredictions } from '../../api/predictions.ts'
+import { getFinishedMatches, getPredictionStage, getUserPredictions, getViewStage } from '../../api/predictions.ts'
 import { ArrowRightIcon, CheckCircleIcon, InfoIcon, LayersIcon, ShieldStarIcon } from '../../components/Icons/Icons.tsx'
 import PredictionData from '../../components/PredictionData/PredictionData.tsx'
 import PredictionMatchList from '../../components/PredictionMatchList/PredictionMatchList.tsx'
-import type { TournamentStageDto } from '../../types/tournament.ts'
+import type { TournamentStageDto, ViewTournamentStageDto } from '../../types/tournament.ts'
+import FinishedMatchGrid from './FinishedMatchGrid.tsx'
 import PredictionErrors from './PredictionErrors.tsx'
 import { usePredictionEditor, type StageData } from './usePredictionEditor.ts'
 import './PredictionStagePage.css'
 
-function StagePanel({ children }: { children: ReactNode }) {
+type Stage = TournamentStageDto | ViewTournamentStageDto
+const viewStagesPath = '/predictions/view'
+
+function useStageId() {
+  const { stageId = '' } = useParams()
+  const id = Number(stageId)
+  return /^\d+$/.test(stageId) && Number.isSafeInteger(id) && id > 0 ? id : 0
+}
+
+function StagePanel({ children, viewing = false }: { children: ReactNode; viewing?: boolean }) {
   const { t } = useTranslation()
   return (
     <section className="prediction-stage__panel ui-panel" aria-labelledby="prediction-stage-title">
       <div className="prediction-stage__heading ui-section-head">
-        <Link className="ui-button-outline" to="/predictions" aria-label={t('predictionStage.back')}>
+        <Link className="ui-button-outline" to={viewing ? viewStagesPath : '/predictions'} aria-label={t('predictionStage.back')}>
           <ArrowRightIcon />
         </Link>
-        <h1 id="prediction-stage-title">{t('predictions.title')}</h1>
+        <h1 id="prediction-stage-title">{t(viewing ? 'predictions.viewTitle' : 'predictions.title')}</h1>
       </div>
       {children}
     </section>
   )
 }
 
-function StageSummary({ stage }: { stage: TournamentStageDto }) {
+function StageSummary({ stage }: { stage: Stage }) {
   const { t } = useTranslation()
-  const { count_matches: total, count_predictions: filled } = stage
+  const viewing = 'count_finished_matches' in stage
+  const total = stage.count_matches
+  const filled = viewing ? stage.count_finished_matches : stage.count_predictions
+  const progressId = `stage-progress-${stage.id}`
   return (
     <div className="prediction-stage__summary">
       <div>
@@ -40,26 +53,36 @@ function StageSummary({ stage }: { stage: TournamentStageDto }) {
       <div>
         <CheckCircleIcon />
         <div>
-          <p id="stage-progress">{t('predictionStage.savedCount')}:</p>
+          <p id={progressId}>{viewing ? t('viewStage.played') : `${t('predictionStage.savedCount')}:`}</p>
           <strong>{t('stage.progress', { filled, total })}</strong>
         </div>
       </div>
-      <progress aria-labelledby="stage-progress" value={filled} max={total || 1} />
+      <progress aria-labelledby={progressId} value={filled} max={total || 1} />
     </div>
   )
 }
 
-function Scoring({ stage }: { stage: TournamentStageDto }) {
-  const { t } = useTranslation()
+function Scoring({ stage }: { stage: Stage }) {
+  const { t, i18n } = useTranslation()
+  const viewing = 'count_finished_matches' in stage
   return (
     <aside className="prediction-stage__rules" aria-labelledby="scoring-title">
       <div className="ui-panel">
         <h2 id="scoring-title"><ShieldStarIcon />{t('predictionStage.scoring')}</h2>
-        <strong>{t(`predictionStage.${stage.stage_kind}`)}</strong>
-        <p>{t('predictionStage.outcome')}: {t('predictionStage.points', { count: stage.outcome_points })}</p>
-        <p>{t('predictionStage.exact_score')}: {t('predictionStage.points', { count: stage.exact_score_points })}</p>
+        {viewing ? (
+          <div className="prediction-stage__points">
+            <span>{t('viewStage.outcome')} <strong>+{stage.outcome_points.toLocaleString(i18n.language)}</strong></span>
+            <span>{t('predictionStage.exact_score')} <strong>+{stage.exact_score_points.toLocaleString(i18n.language)}</strong></span>
+          </div>
+        ) : (
+          <>
+            <strong>{t(`predictionStage.${stage.stage_kind}`)}</strong>
+            <p>{t('predictionStage.outcome')}: {t('predictionStage.points', { count: stage.outcome_points })}</p>
+            <p>{t('predictionStage.exact_score')}: {t('predictionStage.points', { count: stage.exact_score_points })}</p>
+          </>
+        )}
       </div>
-      <p className="ui-panel"><InfoIcon />{t('predictionStage.editing')}</p>
+      {!viewing && <p className="ui-panel"><InfoIcon />{t('predictionStage.editing')}</p>}
     </aside>
   )
 }
@@ -92,8 +115,7 @@ function StageEditor({ initial }: { initial: StageData }) {
 
 export default function PredictionStagePage() {
   const { t } = useTranslation()
-  const { stageId = '' } = useParams()
-  const id = Number(stageId)
+  const id = useStageId()
   const load = useCallback(async () => {
     const stage = await getPredictionStage(id)
     const matches = await getUserPredictions(id)
@@ -102,12 +124,12 @@ export default function PredictionStagePage() {
 
   return (
     <div className="prediction-stage">
-      {!/^\d+$/.test(stageId) || !Number.isSafeInteger(id) || id < 1 ? (
+      {!id ? (
         <Navigate to="/predictions" replace />
       ) : (
         <PredictionData
           key={id}
-          redirectOnDenied
+          stageListPath="/predictions"
           load={load}
           loading={t('predictionStage.loading')}
           loadError={t('errors.stageMatches')}
@@ -116,6 +138,38 @@ export default function PredictionStagePage() {
           {(data) => <StageEditor initial={data} />}
         </PredictionData>
       )}
+    </div>
+  )
+}
+
+export function ViewPredictionStagePage() {
+  const { t } = useTranslation()
+  const id = useStageId()
+  const load = useCallback(() => Promise.all([getViewStage(id), getFinishedMatches(id)]), [id])
+
+  if (!id) return <Navigate to={viewStagesPath} replace />
+
+  return (
+    <div className="prediction-stage prediction-stage--view">
+      <StagePanel viewing>
+        <PredictionData
+          key={id}
+          stageListPath={viewStagesPath}
+          load={load}
+          loading={t('viewStage.loading')}
+          loadError={t('errors.finishedMatches')}
+        >
+          {([stage, matches]) => (
+            <>
+              <div className="prediction-stage__overview">
+                <StageSummary stage={stage} />
+                <Scoring stage={stage} />
+              </div>
+              <FinishedMatchGrid matches={matches} />
+            </>
+          )}
+        </PredictionData>
+      </StagePanel>
     </div>
   )
 }

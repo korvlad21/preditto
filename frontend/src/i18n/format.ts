@@ -6,7 +6,7 @@ export function formatDate(value: string | undefined, language: string) {
 }
 
 // Keep the fixture layout DD.MM.YYYY HH:mm in either language, in the viewer's time zone.
-export function formatMatchTime(value: string, language: string) {
+export function formatMatchTime(value: string, language: string, separator = ' ') {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
   const parts = new Intl.DateTimeFormat(language, {
@@ -14,7 +14,7 @@ export function formatMatchTime(value: string, language: string) {
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(date)
   const { day, month, year, hour, minute } = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
-  return `${day}.${month}.${year} ${hour}:${minute}`
+  return `${day}.${month}.${year}${separator}${hour}:${minute}`
 }
 
 export function formatMoney(amount: number, currency: string | undefined, language: string) {

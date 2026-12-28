@@ -48,13 +48,13 @@ interface StageDto {
   sequence_no: number
   status: TournamentStageStatus
   count_matches: number
+  predictions_open_at: string | null
+  outcome_points: number
+  exact_score_points: number
 }
 
 // model.TournamentStage, including progress for the current participant.
 export interface TournamentStageDto extends StageDto {
-  predictions_open_at: string | null
-  outcome_points: number
-  exact_score_points: number
   count_predictions: number
 }
 

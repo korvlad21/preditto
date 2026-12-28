@@ -16,9 +16,13 @@ The [header](../../frontend/src/components/AppHeader/AppHeader.tsx) exposes Pred
 
 At `/predictions`, [StageGroups](../../frontend/src/pages/PredictionsPage/StageGroups.tsx) groups the `get_stages` response locally. All active stages appear above the tabs in API order. Past includes finished and cancelled stages in reverse API order and opens by default when available. Upcoming keeps planned stages in API order and opens by default when there are no past stages. Empty groups have disabled tabs, and the tab bar is omitted when only active stages exist. Each tab previews three cards and keeps its own expansion state when switching tabs or languages.
 
-At `/predictions/view`, the shared [StageGrid](../../frontend/src/pages/PredictionsPage/StageGrid.tsx) renders the entire `get_view_stages` response in API order. Cards show stage status and the number of finished matches. The match button displays a localized information toast until a participant match view is available.
+At `/predictions/view`, the shared [StageGrid](../../frontend/src/pages/PredictionsPage/StageGrid.tsx) renders the entire `get_view_stages` response in API order. Cards show stage status and the number of finished matches and link to `/prediction/view/stage/:stageId`. The alias `/prediction/view` redirects to the list.
 
 [TournamentStageCard](../../frontend/src/components/TournamentStageCard/TournamentStageCard.tsx) receives values and an action callback. Progress is rounded to the nearest percent and is zero for stages without matches. The creation page shows personal progress and offers the editor button only for stages with matches. Its visible planned stages with a future opening share a local timer. Expiry removes the countdown without changing the server status or polling. Closing times belong to individual matches.
+
+### Finished matches
+
+The [participant stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) requests `get_view_stage` and `get_finished_matches` in parallel. It shares the editor's panel, progress and scoring components. Progress uses the stage counts even when the match list is empty. Invalid or unavailable stages redirect to `/predictions/view`. The [finished match grid](../../frontend/src/pages/PredictionStagePage/FinishedMatchGrid.tsx) preserves API order and displays scheduled times in the viewer's time zone. Missing scores display as dashes. The match action shows a localized information toast.
 
 ### Frontend stage editor
 

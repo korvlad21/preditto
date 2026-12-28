@@ -10,7 +10,7 @@ interface PredictionDataProps<T> {
   load: () => Promise<T>
   loading: string
   loadError: string
-  redirectOnDenied?: boolean
+  stageListPath?: string
   StatusLayout?: ComponentType<{ children: ReactNode }>
   children: (data: T) => ReactNode
 }
@@ -48,7 +48,7 @@ function LoadError({ message, retry }: { message: string; retry: () => void }) {
 
 type LoadResult<T> = { data: T } | { error: string }
 
-function Request<T>({ load, loading, loadError, redirectOnDenied, StatusLayout = Fragment, children }: PredictionDataProps<T>) {
+function Request<T>({ load, loading, loadError, stageListPath, StatusLayout = Fragment, children }: PredictionDataProps<T>) {
   const { t } = useTranslation()
   const { reload, setSelectedTournamentId } = useCurrentUser()
   const [result, setResult] = useState<LoadResult<T> | null>(null)
@@ -80,11 +80,11 @@ function Request<T>({ load, loading, loadError, redirectOnDenied, StatusLayout =
 
   if (!result) return <StatusLayout><Loading message={loading} /></StatusLayout>
   if ('data' in result) return children(result.data)
-  if (redirectOnDenied && result.error === 'TOURNAMENT_STAGE_NOT_FOUND') {
-    return <Navigate to="/predictions" replace />
+  if (stageListPath && result.error === 'TOURNAMENT_STAGE_NOT_FOUND') {
+    return <Navigate to={stageListPath} replace />
   }
   if (result.error === 'TOURNAMENT_PARTICIPANT_NOT_FOUND') {
-    if (redirectOnDenied) return <Navigate to="/tournaments" replace />
+    if (stageListPath) return <Navigate to="/tournaments" replace />
     return <StatusLayout><TournamentNotice inactive /></StatusLayout>
   }
   const message = result.error === 'TOURNAMENT_STAGE_NOT_FOUND' ? t('errors.stageMissing')
@@ -107,7 +107,7 @@ export default function PredictionData<T>(props: PredictionDataProps<T>) {
   if (state.status !== 'ready') return <StatusLayout><Loading message={loading} /></StatusLayout>
   const { id, selectedTournamentId } = state.user
   if (selectedTournamentId == null) {
-    if (props.redirectOnDenied) return <Navigate to="/tournaments" replace />
+    if (props.stageListPath) return <Navigate to="/tournaments" replace />
     return <StatusLayout><TournamentNotice /></StatusLayout>
   }
   return <Request key={`${id}:${selectedTournamentId}`} {...props} />

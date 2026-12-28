@@ -20,7 +20,7 @@ const NAV_ITEMS: NavItem[] = [
 function PredictionsMenu() {
   const { t } = useTranslation()
   const predictions = useMatch('/predictions/*')
-  const stage = useMatch('/prediction/stage/:stageId')
+  const stage = useMatch('/prediction/*')
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
