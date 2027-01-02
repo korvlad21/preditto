@@ -628,6 +628,81 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/predictions/get_match_predictions": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Requires active participation in the selected tournament. Returns all predictions by active participants in that tournament, ordered by awarded_points descending (nulls last), username and participant_id. Statistics count predicted outcomes. A finished match without eligible predictions returns an empty list and zero counts. Cache-Control: no-store.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Predictions"
+                ],
+                "summary": "Get predictions for a finished match",
+                "parameters": [
+                    {
+                        "description": "JSON request body",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/predictions.GetMatchRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/apidocs.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.MatchPredictions"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST (invalid body or missing/invalid id)",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHORIZED",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or MATCH_NOT_FOUND (missing, outside the selected tournament or not finished)",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/api/predictions/get_stage": {
             "post": {
                 "security": [
@@ -2116,6 +2191,20 @@ const docTemplate = `{
                 }
             }
         },
+        "model.MatchPredictions": {
+            "type": "object",
+            "properties": {
+                "predictions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.ParticipantPrediction"
+                    }
+                },
+                "statistics": {
+                    "$ref": "#/definitions/model.PredictionStatistics"
+                }
+            }
+        },
         "model.MatchTeam": {
             "type": "object",
             "properties": {
@@ -2172,6 +2261,40 @@ const docTemplate = `{
                 }
             }
         },
+        "model.ParticipantPrediction": {
+            "type": "object",
+            "properties": {
+                "awarded_points": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "away_score": {
+                    "type": "integer"
+                },
+                "home_score": {
+                    "type": "integer"
+                },
+                "is_current_user": {
+                    "type": "boolean"
+                },
+                "participant_id": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "result_type": {
+                    "type": "string",
+                    "enum": [
+                        "exact_score",
+                        "outcome",
+                        "missed"
+                    ],
+                    "x-nullable": true
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "model.Prediction": {
             "type": "object",
             "properties": {
@@ -2197,6 +2320,31 @@ const docTemplate = `{
                         "missed"
                     ],
                     "x-nullable": true
+                }
+            }
+        },
+        "model.PredictionStatistics": {
+            "type": "object",
+            "properties": {
+                "away_win": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                },
+                "count_predictions": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                },
+                "draw": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                },
+                "home_win": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
                 }
             }
         },

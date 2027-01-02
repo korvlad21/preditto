@@ -187,6 +187,30 @@ func (h *PredictionHandler) GetFinishedMatch(c *gin.Context) {
 	respondPredictionRead(c, match, err, response.MatchNotFound)
 }
 
+// GetMatchPredictions returns participant predictions and outcome counts for a finished match.
+// @Summary Get predictions for a finished match
+// @Tags Predictions
+// @Description Requires active participation in the selected tournament. Returns all predictions by active participants in that tournament, ordered by awarded_points descending (nulls last), username and participant_id. Statistics count predicted outcomes. A finished match without eligible predictions returns an empty list and zero counts. Cache-Control: no-store.
+// @Accept json
+// @Param request body predictionsdto.GetMatchRequest true "JSON request body"
+// @Produce json
+// @Success 200 {object} apidocs.Success{data=model.MatchPredictions}
+// @Failure 400 {object} apidocs.Error "INVALID_REQUEST (invalid body or missing/invalid id)"
+// @Failure 401 {object} apidocs.Error "UNAUTHORIZED"
+// @Failure 404 {object} apidocs.Error "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or MATCH_NOT_FOUND (missing, outside the selected tournament or not finished)"
+// @Failure 500 {object} apidocs.Error "INTERNAL_ERROR"
+// @Security BearerAuth
+// @Router /api/predictions/get_match_predictions [post]
+func (h *PredictionHandler) GetMatchPredictions(c *gin.Context) {
+	var req predictionsdto.GetMatchRequest
+	ctx := bindPredictionRead(c, &req)
+	if ctx == nil {
+		return
+	}
+	result, err := h.service.GetMatchPredictions(c.Request.Context(), ctx.tournamentID, ctx.participantID, req.ID)
+	respondPredictionRead(c, result, err, response.MatchNotFound)
+}
+
 // GetUserPredictions returns the stage's matches and the current participant's predictions.
 // @Summary Get stage matches with my predictions
 // @Tags Predictions

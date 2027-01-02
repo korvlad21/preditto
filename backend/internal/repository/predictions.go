@@ -177,6 +177,51 @@ func (r *PredictionRepository) GetFinishedMatch(ctx context.Context, tournamentI
 	return result, nil
 }
 
+func (r *PredictionRepository) GetMatchPredictions(ctx context.Context, tournamentID, matchID int64) ([]model.ParticipantPrediction, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT p.participant_id, u.username, p.home_score, p.away_score, p.result_type, p.awarded_points
+		FROM matches m
+		JOIN tournament_stages s ON s.id = m.stage_id
+		LEFT JOIN (
+			predictions p
+			JOIN tournament_participants tp ON tp.id = p.participant_id
+			JOIN users u ON u.id = tp.user_id
+		) ON p.match_id = m.id AND tp.tournament_id = s.tournament_id AND tp.status = $3
+		WHERE s.tournament_id = $1 AND m.id = $2 AND m.status = 'finished'
+		ORDER BY p.awarded_points DESC NULLS LAST, u.username, p.participant_id
+	`, tournamentID, matchID, model.TournamentParticipantStatusActive)
+	if err != nil {
+		return nil, fmt.Errorf("query match predictions: %w", err)
+	}
+	defer rows.Close()
+
+	var predictions []model.ParticipantPrediction
+	for rows.Next() {
+		var item model.ParticipantPrediction
+		var participantID sql.NullInt64
+		var username sql.NullString
+		var home, away sql.NullInt16
+		if err := rows.Scan(&participantID, &username, &home, &away, &item.ResultType, &item.AwardedPoints); err != nil {
+			return nil, fmt.Errorf("scan match prediction: %w", err)
+		}
+		// The left join preserves a finished match with no eligible predictions.
+		if !participantID.Valid {
+			predictions = []model.ParticipantPrediction{}
+			continue
+		}
+		item.ParticipantID, item.Username = participantID.Int64, username.String
+		item.HomeScore, item.AwayScore = home.Int16, away.Int16
+		predictions = append(predictions, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read match predictions: %w", err)
+	}
+	if predictions == nil {
+		return nil, ErrNotFound
+	}
+	return predictions, nil
+}
+
 func (r *PredictionRepository) GetUserPredictions(ctx context.Context, tournamentID, participantID, stageID int64) ([]model.MatchWithPrediction, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT `+matchWithTeamsColumns+`,

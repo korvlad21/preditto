@@ -40,9 +40,33 @@ type MatchTeam struct {
 }
 
 type Prediction struct {
-	ID            int64   `json:"id" format:"int64"`
+	ID int64 `json:"id" format:"int64"`
+	PredictionDetails
+}
+
+type PredictionDetails struct {
 	HomeScore     int16   `json:"home_score"`
 	AwayScore     int16   `json:"away_score"`
 	ResultType    *string `json:"result_type" enums:"exact_score,outcome,missed" extensions:"x-nullable"`
 	AwardedPoints *int16  `json:"awarded_points" extensions:"x-nullable"`
+}
+
+type ParticipantPrediction struct {
+	ParticipantID int64  `json:"participant_id" format:"int64"`
+	Username      string `json:"username"`
+	PredictionDetails
+	IsCurrentUser bool `json:"is_current_user"`
+}
+
+type MatchPredictions struct {
+	Statistics  PredictionStatistics    `json:"statistics"`
+	Predictions []ParticipantPrediction `json:"predictions"`
+}
+
+// PredictionStatistics counts predicted outcomes, including predictions awaiting scoring.
+type PredictionStatistics struct {
+	CountPredictions int64 `json:"count_predictions" format:"int64" minimum:"0"`
+	HomeWin          int64 `json:"home_win" format:"int64" minimum:"0"`
+	Draw             int64 `json:"draw" format:"int64" minimum:"0"`
+	AwayWin          int64 `json:"away_win" format:"int64" minimum:"0"`
 }

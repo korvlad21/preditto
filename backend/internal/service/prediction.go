@@ -41,6 +41,27 @@ func (s *PredictionService) GetFinishedMatch(ctx context.Context, tournamentID, 
 	return s.predictions.GetFinishedMatch(ctx, tournamentID, matchID)
 }
 
+func (s *PredictionService) GetMatchPredictions(ctx context.Context, tournamentID, participantID, matchID int64) (model.MatchPredictions, error) {
+	predictions, err := s.predictions.GetMatchPredictions(ctx, tournamentID, matchID)
+	if err != nil {
+		return model.MatchPredictions{}, err
+	}
+	stats := model.PredictionStatistics{CountPredictions: int64(len(predictions))}
+	for i := range predictions {
+		p := &predictions[i]
+		p.IsCurrentUser = p.ParticipantID == participantID
+		switch {
+		case p.HomeScore > p.AwayScore:
+			stats.HomeWin++
+		case p.HomeScore < p.AwayScore:
+			stats.AwayWin++
+		default:
+			stats.Draw++
+		}
+	}
+	return model.MatchPredictions{Statistics: stats, Predictions: predictions}, nil
+}
+
 func (s *PredictionService) GetUserPredictions(ctx context.Context, tournamentID, participantID, stageID int64) ([]model.MatchWithPrediction, error) {
 	return s.predictions.GetUserPredictions(ctx, tournamentID, participantID, stageID)
 }

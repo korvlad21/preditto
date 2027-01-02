@@ -11,7 +11,7 @@ Choose by behavior across layers. Follow related links only for affected depende
 | Teams, countries, filters, favorite lookup, logos and reference seeds | [Teams](teams.md) | Users for favorite writes |
 | Listing, selection, active participation, prizes, stages and seeds | [Tournaments](tournaments.md) | Users for profile writes, Predictions for stage access |
 | Fixtures, scheduling, scores, lock times and match seeds | [Matches](matches.md) | Tournaments, Teams |
-| Stage list and editor, countdowns, single and batch saves, partial failures, drafts, result fields and fixtures | [Predictions](predictions.md) | Tournaments, Matches, Teams, Localization |
+| Stage list and editor, countdowns, single and batch saves, partial failures, drafts, participant predictions, outcome counts, result fields and fixtures | [Predictions](predictions.md) | Tournaments, Matches, Teams, Users, Localization |
 | Stage and cumulative positions, totals, leaderboard indexes | [Rankings](rankings.md) | Tournaments, Predictions |
 
 For shared routing, session state, requests and notifications use the [frontend map](../frontend.md). For common middleware or envelopes use [architecture](../architecture.md#request-flow) and affected contracts. Development seed scoring does not imply a production scoring or payment module.

@@ -4,7 +4,7 @@ Reviewed 2026-12-26 against source, schema and frontend tests.
 
 ## Purpose and ownership
 
-Owns stage progress, match projections, the prediction editor, single and batch saves and stored results. See the [API contract](../../backend/docs/predictions.md) for payloads, timing and errors.
+Owns stage progress, match projections, participant predictions and outcome counts, the prediction editor, single and batch saves and stored results. See the [API contract](../../backend/docs/predictions.md) for payloads, timing and errors.
 
 ## Business rules
 
@@ -45,6 +45,8 @@ The [stage repository](../../backend/internal/repository/tournament_stage.go) co
 The [prediction repository](../../backend/internal/repository/predictions.go) shares the `MatchWithTeams` projection and row scanner across both match lists and the single-match lookup. `get_user_predictions` includes all stage matches and joins at most one prediction per match for the active participant. [`get_finished_matches`](../../backend/docs/predictions.md#get-finished-matches) filters the match join by `finished` and never queries predictions.
 
 [`get_finished_match`](../../backend/docs/predictions.md#get-one-finished-match) takes a match ID and returns the teams, match and stage ID and name in one query. Missing matches, matches outside the selected tournament and statuses other than `finished` all yield `MATCH_NOT_FOUND`. Stage status and prediction records do not affect this lookup.
+
+[`get_match_predictions`](../../backend/docs/predictions.md#get-match-predictions) applies the same finished-match check in one query. The repository joins only predictions from active participants of the match's tournament. The left join preserves a visible match even when no predictions qualify. The service marks the viewer's row by participant ID and counts predicted outcomes from the returned scores, including pending results.
 
 Each match list uses one query ordered by scheduled start and match ID. A left join preserves the stage when no matches qualify, yielding an empty array. All single-stage reads return 404 for an unknown stage or one outside the selected tournament. The [HTTP integration test](../../backend/internal/handler/prediction_test.go) covers the stage and match reads against PostgreSQL.
 

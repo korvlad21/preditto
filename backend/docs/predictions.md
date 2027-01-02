@@ -134,6 +134,33 @@ HTTP 200 returns a single object in `data`. It has the same `match`, `home_team`
 
 An unknown match, a match outside the selected tournament or any other match status returns HTTP 404 with `MATCH_NOT_FOUND`. Validation, access errors, internal errors and cache headers follow [Get one stage](#get-one-stage).
 
+## Get match predictions
+
+`POST /api/predictions/get_match_predictions` requires a Bearer access token and active participation in the selected tournament. Send `{"id":42}` with a positive int64 **match ID**. The request uses the same validation, tournament scope, cache headers and errors as [Get one finished match](#get-one-finished-match). Missing, unfinished and out-of-tournament matches return HTTP 404 with `MATCH_NOT_FOUND`. The server derives the tournament and current participant from the authenticated request.
+
+HTTP 200 returns all saved predictions by currently active participants of the match's tournament. The viewer can read the list even if they did not submit a prediction. Rows are ordered by descending `awarded_points` (nulls last), then ascending `username` and `participant_id`. The list has no pagination or search. Only the viewer's own row has `is_current_user: true`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "statistics": {"count_predictions": 2, "home_win": 1, "draw": 1, "away_win": 0},
+    "predictions": [
+      {
+        "participant_id": 11, "username": "Alex", "home_score": 2, "away_score": 1,
+        "result_type": "exact_score", "awarded_points": 3, "is_current_user": false
+      },
+      {
+        "participant_id": 12, "username": "Vlad", "home_score": 1, "away_score": 1,
+        "result_type": "missed", "awarded_points": 0, "is_current_user": true
+      }
+    ]
+  }
+}
+```
+
+`statistics` contains counts. Each returned prediction contributes once to `count_predictions` and once to `home_win`, `draw` or `away_win` according to its predicted scores. The stored `result_type` and `awarded_points` remain nullable. Predictions awaiting scoring still count. A finished match without eligible predictions returns `predictions: []` and all four counts at zero.
+
 ## Save a prediction
 
 `POST /api/predictions/save_prediction` requires a Bearer access token. Send a JSON object with all three integer fields.
