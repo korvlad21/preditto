@@ -1,10 +1,11 @@
 import { useCallback, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { getFinishedMatches, getPredictionStage, getUserPredictions, getViewStage } from '../../api/predictions.ts'
 import { ArrowRightIcon, CheckCircleIcon, InfoIcon, LayersIcon, ShieldStarIcon } from '../../components/Icons/Icons.tsx'
 import PredictionData from '../../components/PredictionData/PredictionData.tsx'
 import PredictionMatchList from '../../components/PredictionMatchList/PredictionMatchList.tsx'
+import { usePredictionId } from '../../hooks/usePredictionId.ts'
 import type { TournamentStageDto, ViewTournamentStageDto } from '../../types/tournament.ts'
 import FinishedMatchGrid from './FinishedMatchGrid.tsx'
 import PredictionErrors from './PredictionErrors.tsx'
@@ -13,12 +14,6 @@ import './PredictionStagePage.css'
 
 type Stage = TournamentStageDto | ViewTournamentStageDto
 const viewStagesPath = '/predictions/view'
-
-function useStageId() {
-  const { stageId = '' } = useParams()
-  const id = Number(stageId)
-  return /^\d+$/.test(stageId) && Number.isSafeInteger(id) && id > 0 ? id : 0
-}
 
 function StagePanel({ children, viewing = false }: { children: ReactNode; viewing?: boolean }) {
   const { t } = useTranslation()
@@ -115,7 +110,7 @@ function StageEditor({ initial }: { initial: StageData }) {
 
 export default function PredictionStagePage() {
   const { t } = useTranslation()
-  const id = useStageId()
+  const id = usePredictionId('stageId')
   const load = useCallback(async () => {
     const stage = await getPredictionStage(id)
     const matches = await getUserPredictions(id)
@@ -144,7 +139,7 @@ export default function PredictionStagePage() {
 
 export function ViewPredictionStagePage() {
   const { t } = useTranslation()
-  const id = useStageId()
+  const id = usePredictionId('stageId')
   const load = useCallback(() => Promise.all([getViewStage(id), getFinishedMatches(id)]), [id])
 
   if (!id) return <Navigate to={viewStagesPath} replace />

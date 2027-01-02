@@ -88,6 +88,7 @@ function Request<T>({ load, loading, loadError, stageListPath, StatusLayout = Fr
     return <StatusLayout><TournamentNotice inactive /></StatusLayout>
   }
   const message = result.error === 'TOURNAMENT_STAGE_NOT_FOUND' ? t('errors.stageMissing')
+    : result.error === 'MATCH_NOT_FOUND' ? t('predictionStage.matchMissing')
     : result.error === 'USER_NOT_FOUND' ? t('errors.user') : loadError
   return (
     <StatusLayout>

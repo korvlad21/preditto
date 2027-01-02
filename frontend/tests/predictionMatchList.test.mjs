@@ -5,6 +5,7 @@ import { createInstance } from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router'
 import { createServer } from 'vite'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
@@ -19,10 +20,13 @@ after(() => vite.close())
 const path = '/src/components/PredictionMatchList/'
 const { default: List } = await vite.ssrLoadModule(path + 'PredictionMatchList.tsx')
 const { default: FinishedMatchGrid } = await vite.ssrLoadModule('/src/pages/PredictionStagePage/FinishedMatchGrid.tsx')
-const { default: ToastProvider } = await vite.ssrLoadModule('/src/components/Toast/ToastProvider.tsx')
+const { MatchOverview } = await vite.ssrLoadModule('/src/pages/PredictionMatchPage/PredictionMatchPage.tsx')
+const { playerRows, nextSort } = await vite.ssrLoadModule('/src/pages/PredictionMatchPage/playerRows.ts')
+const { CurrentUserContext } = await vite.ssrLoadModule('/src/auth/currentUser.ts')
 const { predictionWindow, secondsRemaining } = await vite.ssrLoadModule(path + 'predictionWindow.ts')
 const { mergePredictions, savedScore, submissions } = await vite.ssrLoadModule(path + 'predictionEditor.ts')
-const { getViewStage, getFinishedMatches, savePrediction, savePredictions } = await vite.ssrLoadModule('/src/api/predictions.ts')
+const { getViewStage, getFinishedMatches, getFinishedMatch, getMatchPredictions, savePrediction, savePredictions } =
+  await vite.ssrLoadModule('/src/api/predictions.ts')
 const { formatMatchTime } = await vite.ssrLoadModule('/src/i18n/format.ts')
 
 const stage = { status: 'active', predictions_open_at: '2026-09-01T16:00:00+04:00' }
@@ -57,14 +61,57 @@ test('finished cards preserve API order, distinguish missing scores from zero an
     { ...teams, match: { ...finished, home_score: null } },
   ]
   for (const [lng, dictionary] of [['ru', ru], ['en', en]]) {
-    const grid = (matches) => renderLocalized(createElement(ToastProvider, null, createElement(FinishedMatchGrid, { matches })), lng)
+    const grid = (matches) => renderLocalized(createElement(MemoryRouter, null, createElement(FinishedMatchGrid, { matches })), lng)
     const html = grid(rows)
     assert.match(html.replace(/<[^>]+>/g, ''), /Team A.*0 : 0.*Team B.*Team A.*— : 1.*Team B/)
     assert.match(html, /team-logo--fallback.*TA.*src="\/b.svg"/)
     assert.ok(html.includes(formatMatchTime(match.scheduled_start_at, lng, ' · ')))
     assert.equal(html.split(dictionary.viewStage.viewPredictions).length - 1, rows.length)
+    assert.match(html, /href="\/prediction\/view\/match\/9".*href="\/prediction\/view\/match\/3"/)
     assert.doesNotMatch(html, /<input|role="timer"/)
     assert.ok(grid([]).includes(dictionary.viewStage.empty))
+  }
+})
+
+const players = [
+  { ...saved, participant_id: 11, username: 'Vlad', is_current_user: true, home_score: 10, awarded_points: 3 },
+  { ...saved, participant_id: 12, username: 'alex', is_current_user: false, home_score: 2, away_score: 2, awarded_points: 0 },
+  { ...saved, participant_id: 13, username: 'Mike', is_current_user: false, home_score: 2, away_score: 1 },
+]
+
+test('filtering and sorting use numeric score pairs and keep pending points last without changing the source', () => {
+  const points = { column: 'points', direction: 'descending' }
+  const names = (sort, query = '') => playerRows(players, query, sort, 'en').map((row) => row.username)
+  const byName = nextSort(points, 'player')
+  const byScore = nextSort(points, 'prediction')
+  assert.deepEqual(names(byName), ['alex', 'Mike', 'Vlad'])
+  assert.deepEqual(names(nextSort(byName, 'player')), ['Vlad', 'Mike', 'alex'])
+  assert.deepEqual(names(byScore), ['Mike', 'alex', 'Vlad'])
+  assert.deepEqual(names(nextSort(byScore, 'prediction')), ['Vlad', 'alex', 'Mike'])
+  assert.deepEqual(names(nextSort(points, 'points')), ['alex', 'Vlad', 'Mike'])
+  assert.deepEqual(names(points), ['Vlad', 'alex', 'Mike'])
+  assert.deepEqual(names(byName, ' LA '), ['Vlad'])
+  assert.deepEqual(names(byName, 'nobody'), [])
+  assert.deepEqual(players.map((row) => row.participant_id), [11, 12, 13])
+})
+
+test('match overview shows the stage, viewer, nullable points and full-match percentages in both languages', () => {
+  const item = { ...fixture, match: finished, stage: { id: 42, name: 'Stage A' } }
+  const value = { state: { status: 'ready', user: { avatarUrl: '/me.jpg' } } }
+  for (const [lng, dictionary] of [['ru', ru], ['en', en]]) {
+    const renderOverview = (predictions, statistics) => renderLocalized(createElement(MemoryRouter, null,
+      createElement(CurrentUserContext.Provider, { value },
+        createElement(MatchOverview, { fixture: item, data: { predictions, statistics } }))), lng)
+    const html = renderOverview(players, { count_predictions: 3, home_win: 2, draw: 1, away_win: 0 })
+    assert.match(html, /href="\/prediction\/view\/stage\/42"/)
+    assert.ok(html.includes(dictionary.viewMatch.title))
+    assert.ok(html.includes(dictionary.viewMatch.finished))
+    assert.ok(html.includes(dictionary.viewMatch.search))
+    assert.match(html, /aria-sort="descending".*src="\/me.jpg".*Vlad.*alex.*>0<.*Mike.*—/)
+    assert.match(html, /67\s*%.*33\s*%.*0\s*%/)
+    const empty = renderOverview([], { count_predictions: 0, home_win: 0, draw: 0, away_win: 0 })
+    assert.ok(empty.includes(dictionary.viewMatch.empty))
+    assert.doesNotMatch(empty, /NaN|Infinity|<table|<input/)
   }
 })
 
@@ -217,6 +264,20 @@ test('stage and finished match reads post only the stage ID with authorization',
   })
   assert.deepEqual(await getViewStage(6), responses['/api/predictions/get_view_stage'])
   assert.deepEqual(await getFinishedMatches(6), [])
+})
+
+test('match details and participant predictions post only the match ID with authorization', async (t) => {
+  mockSession(t)
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    requests.push([path, options.method, options.headers.Authorization, JSON.parse(options.body)])
+    return Response.json({ success: true, data: {} })
+  })
+  await Promise.all([getFinishedMatch(42), getMatchPredictions(42)])
+  assert.deepEqual(requests, [
+    ['/api/predictions/get_finished_match', 'POST', 'Bearer test', { id: 42 }],
+    ['/api/predictions/get_match_predictions', 'POST', 'Bearer test', { id: 42 }],
+  ])
 })
 
 test('authorized save requests use the Swagger bodies and reject ambiguous batch failures', async (t) => {

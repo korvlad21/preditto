@@ -8,6 +8,7 @@ import LanguageSwitcher from './components/LanguageSwitcher/LanguageSwitcher.tsx
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage.tsx'
 import HomePage from './pages/HomePage/HomePage.tsx'
 import LoginPage from './pages/LoginPage/LoginPage.tsx'
+import PredictionMatchPage from './pages/PredictionMatchPage/PredictionMatchPage.tsx'
 import PredictionsPage, { ViewPredictionsPage } from './pages/PredictionsPage/PredictionsPage.tsx'
 import PredictionStagePage, { ViewPredictionStagePage } from './pages/PredictionStagePage/PredictionStagePage.tsx'
 import ChangePasswordPage from './pages/ChangePasswordPage/ChangePasswordPage.tsx'
@@ -54,6 +55,7 @@ function App() {
             <Route path="/prediction/view" element={<Navigate to="/predictions/view" replace />} />
             <Route path="/prediction/stage/:stageId" element={<PredictionStagePage />} />
             <Route path="/prediction/view/stage/:stageId?" element={<ViewPredictionStagePage />} />
+            <Route path="/prediction/view/match/:matchId?" element={<PredictionMatchPage />} />
           </Route>
         </Route>
 

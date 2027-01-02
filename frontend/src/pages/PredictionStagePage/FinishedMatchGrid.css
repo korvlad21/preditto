@@ -64,34 +64,6 @@
   }
 }
 
-.finished-match__result {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: start;
-  text-align: center;
-
-  strong {
-    font: 750 clamp(26px, 2.4vw, 32px)/40px var(--ui-font);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-
-    span {
-      color: #99baff;
-    }
-  }
-}
-
-.finished-match__team {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  /* Give names more room below the score without moving the logos. */
-  margin-inline: -8px;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-
 @media (max-width: 1024px) {
   .finished-matches {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,4 +1,5 @@
 import type { Team } from './team.ts'
+import type { ViewTournamentStageDto } from './tournament.ts'
 
 export type MatchTeam = Pick<Team, 'id' | 'name' | 'short_name' | 'logo_url'>
 
@@ -25,6 +26,26 @@ export interface MatchWithTeamsDto {
   match: MatchDto
   home_team: MatchTeam
   away_team: MatchTeam
+}
+
+export interface FinishedMatchDto extends MatchWithTeamsDto {
+  stage: Pick<ViewTournamentStageDto, 'id' | 'name'>
+}
+
+export interface ParticipantPredictionDto extends Omit<PredictionDto, 'id'> {
+  participant_id: number
+  username: string
+  is_current_user: boolean
+}
+
+export interface MatchPredictionsDto {
+  statistics: {
+    count_predictions: number
+    home_win: number
+    draw: number
+    away_win: number
+  }
+  predictions: ParticipantPredictionDto[]
 }
 
 export interface MatchWithPredictionDto extends MatchWithTeamsDto {
