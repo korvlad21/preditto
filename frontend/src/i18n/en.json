@@ -225,7 +225,11 @@
     "noResults": "No players found",
     "statistics": "Prediction statistics",
     "win": "{{team}} win",
-    "draw": "Draw"
+    "draw": "Draw",
+    "accuracy": "Prediction accuracy",
+    "outcomeOnly": "Outcome only",
+    "missed": "Incorrect",
+    "scored": "Predictions scored — {{scored, number}} of {{total, number}}"
   },
   "predictionStage": {
     "back": "Back to tournament stages",

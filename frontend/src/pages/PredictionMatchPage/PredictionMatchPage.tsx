@@ -7,6 +7,7 @@ import { ArrowRightIcon, CheckCircleIcon } from '../../components/Icons/Icons.ts
 import PredictionData from '../../components/PredictionData/PredictionData.tsx'
 import { usePredictionId } from '../../hooks/usePredictionId.ts'
 import type { FinishedMatchDto, MatchPredictionsDto } from '../../types/prediction.ts'
+import MatchStatistics from './MatchStatistics.tsx'
 import PlayerPredictions from './PlayerPredictions.tsx'
 import './PredictionMatchPage.css'
 
@@ -31,14 +32,7 @@ function MatchPanel({ stage, children }: { stage?: FinishedMatchDto['stage']; ch
 }
 
 export function MatchOverview({ fixture, data }: { fixture: FinishedMatchDto; data: MatchPredictionsDto }) {
-  const { t, i18n } = useTranslation()
-  const { statistics, predictions } = data
-  const total = statistics.count_predictions
-  const outcomes = [
-    { key: 'home_win', label: t('viewMatch.win', { team: fixture.home_team.name }) },
-    { key: 'draw', label: t('viewMatch.draw') },
-    { key: 'away_win', label: t('viewMatch.win', { team: fixture.away_team.name }) },
-  ] as const
+  const { t } = useTranslation()
 
   return (
     <>
@@ -50,18 +44,9 @@ export function MatchOverview({ fixture, data }: { fixture: FinishedMatchDto; da
             <span><CheckCircleIcon />{t('viewMatch.finished')}</span>
           </div>
         </div>
-        <PlayerPredictions predictions={predictions} total={total} />
+        <PlayerPredictions predictions={data.predictions} total={data.statistics.count_predictions} />
       </MatchPanel>
-      <aside className="match-stats ui-panel" aria-labelledby="match-stats-title">
-        <h2 id="match-stats-title">{t('viewMatch.statistics')}</h2>
-        {outcomes.map(({ key, label }) => (
-          <div className={`match-stats__row match-stats__row--${key}`} key={key}>
-            <span>{label}</span>
-            <strong>{(total ? statistics[key] / total : 0).toLocaleString(i18n.language, { style: 'percent' })}</strong>
-            <progress value={statistics[key]} max={total || 1} aria-label={label} />
-          </div>
-        ))}
-      </aside>
+      <MatchStatistics fixture={fixture} statistics={data.statistics} />
     </>
   )
 }

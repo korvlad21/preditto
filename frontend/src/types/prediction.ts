@@ -44,6 +44,9 @@ export interface MatchPredictionsDto {
     home_win: number
     draw: number
     away_win: number
+    exact_score: number
+    outcome: number
+    missed: number
   }
   predictions: ParticipantPredictionDto[]
 }

@@ -21,6 +21,7 @@ const path = '/src/components/PredictionMatchList/'
 const { default: List } = await vite.ssrLoadModule(path + 'PredictionMatchList.tsx')
 const { default: FinishedMatchGrid } = await vite.ssrLoadModule('/src/pages/PredictionStagePage/FinishedMatchGrid.tsx')
 const { MatchOverview } = await vite.ssrLoadModule('/src/pages/PredictionMatchPage/PredictionMatchPage.tsx')
+const { default: MatchStatistics } = await vite.ssrLoadModule('/src/pages/PredictionMatchPage/MatchStatistics.tsx')
 const { playerRows, nextSort } = await vite.ssrLoadModule('/src/pages/PredictionMatchPage/playerRows.ts')
 const { CurrentUserContext } = await vite.ssrLoadModule('/src/auth/currentUser.ts')
 const { predictionWindow, secondsRemaining } = await vite.ssrLoadModule(path + 'predictionWindow.ts')
@@ -102,16 +103,41 @@ test('match overview shows the stage, viewer, nullable points and full-match per
     const renderOverview = (predictions, statistics) => renderLocalized(createElement(MemoryRouter, null,
       createElement(CurrentUserContext.Provider, { value },
         createElement(MatchOverview, { fixture: item, data: { predictions, statistics } }))), lng)
-    const html = renderOverview(players, { count_predictions: 3, home_win: 2, draw: 1, away_win: 0 })
+    const html = renderOverview(players, {
+      count_predictions: 3, home_win: 2, draw: 1, away_win: 0, exact_score: 1, outcome: 0, missed: 1,
+    })
     assert.match(html, /href="\/prediction\/view\/stage\/42"/)
     assert.ok(html.includes(dictionary.viewMatch.title))
     assert.ok(html.includes(dictionary.viewMatch.finished))
     assert.ok(html.includes(dictionary.viewMatch.search))
     assert.match(html, /aria-sort="descending".*src="\/me.jpg".*Vlad.*alex.*>0<.*Mike.*—/)
     assert.match(html, /67\s*%.*33\s*%.*0\s*%/)
-    const empty = renderOverview([], { count_predictions: 0, home_win: 0, draw: 0, away_win: 0 })
+    assert.ok(html.includes(dictionary.viewMatch.accuracy))
+    assert.match(html, /50\s*%.*0\s*%.*50\s*%/)
+    assert.ok(html.includes(lng === 'ru' ? '2 из 3' : '2 of 3'))
+    const empty = renderOverview([], {
+      count_predictions: 0, home_win: 0, draw: 0, away_win: 0, exact_score: 0, outcome: 0, missed: 0,
+    })
     assert.ok(empty.includes(dictionary.viewMatch.empty))
+    assert.equal(empty.match(/0\s*%/g).length, 6)
     assert.doesNotMatch(empty, /NaN|Infinity|<table|<input/)
+  }
+})
+
+test('accuracy segments and localized legend use the three scored result counts in order', () => {
+  const statistics = {
+    count_predictions: 10, home_win: 5, draw: 2, away_win: 3, exact_score: 2, outcome: 3, missed: 5,
+  }
+  for (const [lng, dictionary] of [['ru', ru], ['en', en]]) {
+    const html = renderLocalized(createElement(MatchStatistics, { fixture, statistics }), lng)
+    assert.deepEqual(html.match(/flex-grow:\d+/g), ['flex-grow:2', 'flex-grow:3', 'flex-grow:5'])
+    const labels = [dictionary.predictionStage.exact_score, dictionary.viewMatch.outcomeOnly, dictionary.viewMatch.missed]
+    const rows = [...html.matchAll(/<li\b.*?<\/li>/g)].map(([row]) => row.replace(/<[^>]+>/g, ' ').trim().replace(/ +/g, ' '))
+    assert.deepEqual(rows, [2, 3, 5].map((count, i) => {
+      const percent = (count / 10).toLocaleString(lng, { style: 'percent' })
+      return `${labels[i]} ${dictionary.tournaments.participants} ${count} ${percent}`
+    }))
+    assert.doesNotMatch(html, /<p>/)
   }
 })
 

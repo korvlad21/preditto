@@ -22,7 +22,9 @@ At `/predictions/view`, the shared [StageGrid](../../frontend/src/pages/Predicti
 
 ### Finished matches
 
-The [participant stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) requests `get_view_stage` and `get_finished_matches` in parallel. It shares the editor's panel, progress and scoring components. Invalid or unavailable stages and stages with `count_finished_matches < 1` redirect to `/predictions/view`. The [finished match grid](../../frontend/src/pages/PredictionStagePage/FinishedMatchGrid.tsx) preserves API order and displays scheduled times in the viewer's time zone. Missing scores display as dashes. The match action shows a localized information toast.
+The [participant stage page](../../frontend/src/pages/PredictionStagePage/PredictionStagePage.tsx) requests `get_view_stage` and `get_finished_matches` in parallel. It shares the editor's panel, progress and scoring components. Invalid or unavailable stages and stages with `count_finished_matches < 1` redirect to `/predictions/view`. The [finished match grid](../../frontend/src/pages/PredictionStagePage/FinishedMatchGrid.tsx) preserves API order and displays scheduled times in the viewer's time zone. Missing scores display as dashes. Each card links to the [match page](../../frontend/src/pages/PredictionMatchPage/PredictionMatchPage.tsx) at `/prediction/view/match/:matchId`.
+
+[MatchStatistics](../../frontend/src/pages/PredictionMatchPage/MatchStatistics.tsx) uses the full match counts from `get_match_predictions` regardless of player search or sorting. Outcome shares use all predictions. The accuracy bar uses only scored predictions (`exact_score`, `outcome` and `missed`) and shows the scored count when scoring is incomplete. With no scored predictions the bar stays empty and all three shares display zero.
 
 ### Frontend stage editor
 

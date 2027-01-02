@@ -225,7 +225,11 @@
     "noResults": "Игроки не найдены",
     "statistics": "Статистика прогнозов",
     "win": "Победа {{team}}",
-    "draw": "Ничья"
+    "draw": "Ничья",
+    "accuracy": "Точность прогнозов",
+    "outcomeOnly": "Только исход",
+    "missed": "Не угадали",
+    "scored": "Рассчитано прогнозов — {{scored, number}} из {{total, number}}"
   },
   "predictionStage": {
     "back": "Назад к этапам турнира",
