@@ -111,30 +111,37 @@ test('match overview shows the stage, viewer, nullable points and full-match per
     assert.ok(html.includes(dictionary.viewMatch.finished))
     assert.ok(html.includes(dictionary.viewMatch.search))
     assert.match(html, /aria-sort="descending".*src="\/me.jpg".*Vlad.*alex.*>0<.*Mike.*—/)
-    assert.match(html, /67\s*%.*33\s*%.*0\s*%/)
+    assert.match(html, /67%.*33%.*0%/)
     assert.ok(html.includes(dictionary.viewMatch.accuracy))
-    assert.match(html, /50\s*%.*0\s*%.*50\s*%/)
+    assert.match(html, /50%.*0%.*50%/)
     assert.ok(html.includes(lng === 'ru' ? '2 из 3' : '2 of 3'))
     const empty = renderOverview([], {
       count_predictions: 0, home_win: 0, draw: 0, away_win: 0, exact_score: 0, outcome: 0, missed: 0,
     })
     assert.ok(empty.includes(dictionary.viewMatch.empty))
-    assert.equal(empty.match(/0\s*%/g).length, 6)
+    assert.equal(empty.match(/0%/g).length, 6)
     assert.doesNotMatch(empty, /NaN|Infinity|<table|<input/)
   }
 })
 
-test('accuracy segments and localized legend use the three scored result counts in order', () => {
+test('both charts show localized outcomes and accuracy with counts and compact percentages', () => {
   const statistics = {
     count_predictions: 10, home_win: 5, draw: 2, away_win: 3, exact_score: 2, outcome: 3, missed: 5,
   }
   for (const [lng, dictionary] of [['ru', ru], ['en', en]]) {
     const html = renderLocalized(createElement(MatchStatistics, { fixture, statistics }), lng)
-    assert.deepEqual(html.match(/flex-grow:\d+/g), ['flex-grow:2', 'flex-grow:3', 'flex-grow:5'])
-    const labels = [dictionary.predictionStage.exact_score, dictionary.viewMatch.outcomeOnly, dictionary.viewMatch.missed]
+    const counts = [5, 2, 3, 2, 3, 5]
+    const bars = [...html.matchAll(/<progress value="(\d+)" max="10"/g)]
+    assert.deepEqual(bars.map(match => Number(match[1])), [5, 2, 3])
+    assert.deepEqual(html.match(/flex-grow:\d+/g), counts.slice(3).map(count => `flex-grow:${count}`))
+    const win = team => dictionary.viewMatch.win.replace('{{team}}', team.name)
+    const labels = [
+      win(fixture.home_team), dictionary.viewMatch.draw, win(fixture.away_team),
+      dictionary.predictionStage.exact_score, dictionary.viewMatch.outcomeOnly, dictionary.viewMatch.missed,
+    ]
     const rows = [...html.matchAll(/<li\b.*?<\/li>/g)].map(([row]) => row.replace(/<[^>]+>/g, ' ').trim().replace(/ +/g, ' '))
-    assert.deepEqual(rows, [2, 3, 5].map((count, i) => {
-      const percent = (count / 10).toLocaleString(lng, { style: 'percent' })
+    assert.deepEqual(rows, counts.map((count, i) => {
+      const percent = `${count * 10}%`
       return `${labels[i]} ${dictionary.tournaments.participants} ${count} ${percent}`
     }))
     assert.doesNotMatch(html, /<p>/)

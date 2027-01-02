@@ -22,17 +22,31 @@ export default function MatchStatistics({ fixture, statistics }: MatchStatistics
     { key: 'missed', label: t('viewMatch.missed') },
   ] as const
 
+  function values(count: number, base: number) {
+    return (
+      <>
+        <strong>
+          <span className="visually-hidden">{t('tournaments.participants')} </span>
+          {count.toLocaleString(i18n.language)}
+        </strong>
+        <span className="match-stats__percent">{percent.format(base ? count / base : 0).replace(/\s+%$/, '%')}</span>
+      </>
+    )
+  }
+
   return (
     <aside className="match-view__sidebar" aria-labelledby="match-stats-title">
       <section className="match-stats ui-panel">
         <h2 id="match-stats-title">{t('viewMatch.statistics')}</h2>
-        {outcomes.map(({ key, label }) => (
-          <div className={`match-stats__row match-stats__row--${key}`} key={key}>
-            <span>{label}</span>
-            <strong>{percent.format(total ? statistics[key] / total : 0)}</strong>
-            <progress value={statistics[key]} max={total || 1} aria-label={label} />
-          </div>
-        ))}
+        <ul className="match-stats__outcomes">
+          {outcomes.map(({ key, label }) => (
+            <li className={`match-stats__row match-stats__row--${key}`} key={key}>
+              <span>{label}</span>
+              {values(statistics[key], total)}
+              <progress value={statistics[key]} max={total || 1} aria-label={label} />
+            </li>
+          ))}
+        </ul>
       </section>
       <section className="match-stats match-accuracy ui-panel" aria-labelledby="match-accuracy-title">
         <h2 id="match-accuracy-title">{t('viewMatch.accuracy')}</h2>
@@ -45,11 +59,7 @@ export default function MatchStatistics({ fixture, statistics }: MatchStatistics
           {accuracy.map(({ key, label }) => (
             <li key={key} data-result={key}>
               <span>{label}</span>
-              <strong>
-                <span className="visually-hidden">{t('tournaments.participants')} </span>
-                {statistics[key].toLocaleString(i18n.language)}
-              </strong>
-              <span>{percent.format(scored ? statistics[key] / scored : 0)}</span>
+              {values(statistics[key], scored)}
             </li>
           ))}
         </ul>
