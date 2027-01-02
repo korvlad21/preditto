@@ -210,7 +210,8 @@ func TestPredictionStagesPostgres(t *testing.T) {
 				(13, 31, 0, 2, 'missed', 0), (14, 31, 2, 1, 'outcome', 1), (15, 31, 2, 0, NULL, NULL),
 				(16, 31, 1, 0, 'exact_score', 3), (17, 31, 1, 0, 'exact_score', 3), (18, 31, 1, 0, 'exact_score', 3);`)
 		checkData(t, "get_match_predictions?id=33", `{"id":31,"tournament_id":2,"participant_id":12}`, `{
-			"statistics":{"count_predictions":5,"home_win":3,"draw":1,"away_win":1},
+			"statistics":{"count_predictions":5,"home_win":3,"draw":1,"away_win":1,
+			              "exact_score":1,"outcome":1,"missed":2},
 			"predictions":[
 				{"participant_id":11,"username":"first","home_score":1,"away_score":0,"result_type":"exact_score","awarded_points":3,"is_current_user":true},
 				{"participant_id":14,"username":"bravo","home_score":2,"away_score":1,"result_type":"outcome","awarded_points":1,"is_current_user":false},
@@ -223,15 +224,24 @@ func TestPredictionStagesPostgres(t *testing.T) {
 	checkData(t, "get_stage", `{"id":22}`, strings.Replace(firstStage, `"count_predictions":2`, `"count_predictions":0`, 1))
 	t.Run("finished match without my prediction", func(t *testing.T) {
 		execSQL(t, db, "UPDATE matches SET status = 'finished' WHERE id = 34")
-		const empty = `{"statistics":{"count_predictions":0,"home_win":0,"draw":0,"away_win":0},"predictions":[]}`
+		const empty = `{"statistics":{"count_predictions":0,"home_win":0,"draw":0,"away_win":0,
+		                             "exact_score":0,"outcome":0,"missed":0},"predictions":[]}`
 		checkData(t, "get_match_predictions", `{"id":34}`, empty)
 		execSQL(t, db, "INSERT INTO predictions (participant_id, match_id, home_score, away_score) VALUES (18, 34, 0, 0)")
 		checkData(t, "get_match_predictions", `{"id":34}`, empty)
 		execSQL(t, db, "INSERT INTO predictions (participant_id, match_id, home_score, away_score) VALUES (12, 34, 0, 1)")
 		checkData(t, "get_match_predictions", `{"id":34}`, `{
-			"statistics":{"count_predictions":1,"home_win":0,"draw":0,"away_win":1},
+			"statistics":{"count_predictions":1,"home_win":0,"draw":0,"away_win":1,
+			              "exact_score":0,"outcome":0,"missed":0},
 			"predictions":[{"participant_id":12,"username":"other","home_score":0,"away_score":1,
 			                "result_type":null,"awarded_points":null,"is_current_user":false}]}`)
+		// Result type and points are independently nullable.
+		execSQL(t, db, "UPDATE predictions SET result_type = 'outcome' WHERE match_id = 34 AND participant_id = 12")
+		checkData(t, "get_match_predictions", `{"id":34}`, `{
+			"statistics":{"count_predictions":1,"home_win":0,"draw":0,"away_win":1,
+			              "exact_score":0,"outcome":1,"missed":0},
+			"predictions":[{"participant_id":12,"username":"other","home_score":0,"away_score":1,
+			                "result_type":"outcome","awarded_points":null,"is_current_user":false}]}`)
 	})
 	execSQL(t, db, "ALTER TABLE predictions RENAME TO unavailable_predictions")
 	assertError(t, request("get_stages", ""), 500, "INTERNAL_ERROR")

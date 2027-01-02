@@ -190,7 +190,7 @@ func (h *PredictionHandler) GetFinishedMatch(c *gin.Context) {
 // GetMatchPredictions returns participant predictions and outcome counts for a finished match.
 // @Summary Get predictions for a finished match
 // @Tags Predictions
-// @Description Requires active participation in the selected tournament. Returns all predictions by active participants in that tournament, ordered by awarded_points descending (nulls last), username and participant_id. Statistics count predicted outcomes. A finished match without eligible predictions returns an empty list and zero counts. Cache-Control: no-store.
+// @Description Requires active participation in the selected tournament. Returns all predictions by active participants in that tournament, ordered by awarded_points descending (nulls last), username and participant_id. Statistics count predicted outcomes and group non-null results by result_type (exact_score, outcome, missed). A finished match without eligible predictions returns an empty list and zero counts. Cache-Control: no-store.
 // @Accept json
 // @Param request body predictionsdto.GetMatchRequest true "JSON request body"
 // @Produce json

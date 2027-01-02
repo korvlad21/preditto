@@ -144,7 +144,11 @@ HTTP 200 returns all saved predictions by currently active participants of the m
 {
   "success": true,
   "data": {
-    "statistics": {"count_predictions": 2, "home_win": 1, "draw": 1, "away_win": 0},
+    "statistics": {
+      "count_predictions": 2,
+      "home_win": 1, "draw": 1, "away_win": 0,
+      "exact_score": 1, "outcome": 0, "missed": 1
+    },
     "predictions": [
       {
         "participant_id": 11, "username": "Alex", "home_score": 2, "away_score": 1,
@@ -159,7 +163,12 @@ HTTP 200 returns all saved predictions by currently active participants of the m
 }
 ```
 
-`statistics` contains counts. Each returned prediction contributes once to `count_predictions` and once to `home_win`, `draw` or `away_win` according to its predicted scores. The stored `result_type` and `awarded_points` remain nullable. Predictions awaiting scoring still count. A finished match without eligible predictions returns `predictions: []` and all four counts at zero.
+`statistics.count_predictions` is the number of returned predictions.
+
+- Predicted scores determine `home_win`, `draw` and `away_win`, including predictions awaiting scoring.
+- Stored `result_type` determines `exact_score` (exact score), `outcome` (correct outcome only) and `missed` (incorrect outcome). Predictions with a null result type are excluded from these three counts. The nullable `awarded_points` field does not affect these counts.
+
+A finished match without eligible predictions returns `predictions: []` and all seven counts at zero.
 
 ## Save a prediction
 

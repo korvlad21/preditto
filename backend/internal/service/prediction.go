@@ -58,6 +58,18 @@ func (s *PredictionService) GetMatchPredictions(ctx context.Context, tournamentI
 		default:
 			stats.Draw++
 		}
+
+		if p.ResultType == nil {
+			continue
+		}
+		switch *p.ResultType {
+		case model.PredictionResultExactScore:
+			stats.ExactScore++
+		case model.PredictionResultOutcome:
+			stats.Outcome++
+		case model.PredictionResultMissed:
+			stats.Missed++
+		}
 	}
 	return model.MatchPredictions{Statistics: stats, Predictions: predictions}, nil
 }

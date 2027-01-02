@@ -44,6 +44,12 @@ type Prediction struct {
 	PredictionDetails
 }
 
+const (
+	PredictionResultExactScore = "exact_score"
+	PredictionResultOutcome    = "outcome"
+	PredictionResultMissed     = "missed"
+)
+
 type PredictionDetails struct {
 	HomeScore     int16   `json:"home_score"`
 	AwayScore     int16   `json:"away_score"`
@@ -63,10 +69,14 @@ type MatchPredictions struct {
 	Predictions []ParticipantPrediction `json:"predictions"`
 }
 
-// PredictionStatistics counts predicted outcomes, including predictions awaiting scoring.
+// PredictionStatistics counts all predicted outcomes and available scoring results.
 type PredictionStatistics struct {
 	CountPredictions int64 `json:"count_predictions" format:"int64" minimum:"0"`
 	HomeWin          int64 `json:"home_win" format:"int64" minimum:"0"`
 	Draw             int64 `json:"draw" format:"int64" minimum:"0"`
 	AwayWin          int64 `json:"away_win" format:"int64" minimum:"0"`
+	ExactScore       int64 `json:"exact_score" format:"int64" minimum:"0"`
+	// Correct outcome excluding exact scores.
+	Outcome int64 `json:"outcome" format:"int64" minimum:"0"`
+	Missed  int64 `json:"missed" format:"int64" minimum:"0"`
 }

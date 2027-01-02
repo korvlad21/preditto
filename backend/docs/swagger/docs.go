@@ -635,7 +635,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Requires active participation in the selected tournament. Returns all predictions by active participants in that tournament, ordered by awarded_points descending (nulls last), username and participant_id. Statistics count predicted outcomes. A finished match without eligible predictions returns an empty list and zero counts. Cache-Control: no-store.",
+                "description": "Requires active participation in the selected tournament. Returns all predictions by active participants in that tournament, ordered by awarded_points descending (nulls last), username and participant_id. Statistics count predicted outcomes and group non-null results by result_type (exact_score, outcome, missed). A finished match without eligible predictions returns an empty list and zero counts. Cache-Control: no-store.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2341,7 +2341,23 @@ const docTemplate = `{
                     "format": "int64",
                     "minimum": 0
                 },
+                "exact_score": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                },
                 "home_win": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                },
+                "missed": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                },
+                "outcome": {
+                    "description": "Correct outcome excluding exact scores.",
                     "type": "integer",
                     "format": "int64",
                     "minimum": 0
