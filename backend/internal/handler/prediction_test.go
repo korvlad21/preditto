@@ -50,6 +50,7 @@ func TestPredictionStagesPostgres(t *testing.T) {
 	assertError(t, request("get_stage", `{"id":21}`), 404, "USER_NOT_FOUND")
 	assertError(t, request("get_view_stage", `{"id":21}`), 404, "USER_NOT_FOUND")
 	assertError(t, request("get_finished_matches", `{"id":21}`), 404, "USER_NOT_FOUND")
+	assertError(t, request("get_finished_match", `{"id":31}`), 404, "USER_NOT_FOUND")
 	assertError(t, request("get_user_predictions", `{"id":21}`), 404, "USER_NOT_FOUND")
 	execSQL(t, db, `
 		INSERT INTO users (id, username, email, password_hash, status) VALUES
@@ -62,6 +63,7 @@ func TestPredictionStagesPostgres(t *testing.T) {
 	assertError(t, request("get_stage", `{"id":21}`), 404, "TOURNAMENT_NOT_SELECTED")
 	assertError(t, request("get_view_stage", `{"id":21}`), 404, "TOURNAMENT_NOT_SELECTED")
 	assertError(t, request("get_finished_matches", `{"id":21}`), 404, "TOURNAMENT_NOT_SELECTED")
+	assertError(t, request("get_finished_match", `{"id":31}`), 404, "TOURNAMENT_NOT_SELECTED")
 	assertError(t, request("get_user_predictions", `{"id":21}`), 404, "TOURNAMENT_NOT_SELECTED")
 	execSQL(t, db, "UPDATE user_info SET selected_tournament_id = 1 WHERE user_id = 81")
 	assertError(t, request("get_stages", ""), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
@@ -69,6 +71,7 @@ func TestPredictionStagesPostgres(t *testing.T) {
 	assertError(t, request("get_stage", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_view_stage", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_finished_matches", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
+	assertError(t, request("get_finished_match", `{"id":31}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	execSQL(t, db, `INSERT INTO tournament_participants (id, tournament_id, user_id, status)
 		VALUES (11, 1, 81, 'blocked'), (12, 1, 82, 'active')`)
 	assertError(t, request("get_stages", ""), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
@@ -76,14 +79,16 @@ func TestPredictionStagesPostgres(t *testing.T) {
 	assertError(t, request("get_stage", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_view_stage", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_finished_matches", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
+	assertError(t, request("get_finished_match", `{"id":31}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	assertError(t, request("get_user_predictions", `{"id":21}`), 404, "TOURNAMENT_PARTICIPANT_NOT_FOUND")
 	execSQL(t, db, "UPDATE tournament_participants SET status = 'active' WHERE id = 11")
 	for _, body := range []string{"", `{}`, `{"id":null}`, `{"id":0}`, `{"id":-1}`, `{"id":"21"}`,
 		`{"id":1.5}`, `{"id":9223372036854775808}`, `{"id":`} {
-		t.Run("invalid stage request "+body, func(t *testing.T) {
+		t.Run("invalid stage or match request "+body, func(t *testing.T) {
 			assertError(t, request("get_stage?id=21", body), 400, "INVALID_REQUEST")
 			assertError(t, request("get_view_stage?id=21", body), 400, "INVALID_REQUEST")
 			assertError(t, request("get_finished_matches?id=21", body), 400, "INVALID_REQUEST")
+			assertError(t, request("get_finished_match?id=31", body), 400, "INVALID_REQUEST")
 			assertError(t, request("get_user_predictions?id=21", body), 400, "INVALID_REQUEST")
 		})
 	}
@@ -154,6 +159,12 @@ func TestPredictionStagesPostgres(t *testing.T) {
 		checkData(t, "get_finished_matches?id=23&participant_id=12", `{"id":22,"tournament_id":2,"participant_id":12}`, "["+finished31+"]")
 		assertError(t, request("get_finished_matches", `{"id":23,"tournament_id":2}`), 404, "TOURNAMENT_STAGE_NOT_FOUND")
 	})
+	t.Run("finished match", func(t *testing.T) {
+		checkData(t, "get_finished_match?id=33", `{"id":31,"tournament_id":2,"participant_id":12}`,
+			`{"stage":{"id":22,"name":"First"},`+finished31[1:])
+		assertError(t, request("get_finished_match", `{"id":999}`), 404, "MATCH_NOT_FOUND")
+		assertError(t, request("get_finished_match", `{"match_id":31}`), 400, "INVALID_REQUEST")
+	})
 	t.Run("user predictions", func(t *testing.T) {
 		expected := `[
 			{"match":{"id":32,"home_score":null,"away_score":null,"scheduled_start_at":"2026-11-24T21:00:00Z",
@@ -185,14 +196,17 @@ func TestPredictionStagesPostgres(t *testing.T) {
 			UPDATE matches SET status = 'finished' WHERE id = 33;
 			UPDATE matches SET status = 'postponed' WHERE id = 31;
 			UPDATE matches SET status = 'live' WHERE id = 34;
-			INSERT INTO matches (stage_id, home_team_id, away_team_id, scheduled_start_at, prediction_lock_at, status)
-				VALUES (22, 5, 6, now(), now(), 'cancelled');`)
+			INSERT INTO matches (id, stage_id, home_team_id, away_team_id, scheduled_start_at, prediction_lock_at, status)
+				VALUES (35, 22, 5, 6, now(), now(), 'cancelled');`)
 		// A finished stage, a stale finished_at and a finished match in another tournament do not qualify.
 		checkData(t, "get_view_stages", "", "[]")
 		checkData(t, "get_view_stage", `{"id":22}`, `{"id":22,"tournament_id":1,"code":"first","name":"First","stage_kind":"group",
 			"sequence_no":1,"status":"finished","predictions_open_at":"2026-09-01T12:00:00.123456Z",
 			"outcome_points":1,"exact_score_points":3,"count_matches":4,"count_finished_matches":0}`)
 		checkData(t, "get_finished_matches", `{"id":22}`, "[]")
+		for _, body := range []string{`{"id":31}`, `{"id":32}`, `{"id":34}`, `{"id":35}`, `{"id":33,"tournament_id":2}`} {
+			assertError(t, request("get_finished_match", body), 404, "MATCH_NOT_FOUND")
+		}
 
 		execSQL(t, db, `
 			UPDATE tournament_stages SET status = 'active' WHERE id = 22;
@@ -233,9 +247,15 @@ func TestPredictionStagesPostgres(t *testing.T) {
 			          "prediction_lock_at":"2026-11-25T20:55:00Z","actual_start_at":null,"finished_at":null,"status":"finished"},
 			 "home_team":`+firstTeam+`,"away_team":`+secondTeam+`}
 		]`)
+		checkData(t, "get_finished_match", `{"id":34}`, `{
+			"stage":{"id":22,"name":"First"},
+			"match":{"id":34,"home_score":null,"away_score":null,"scheduled_start_at":"2026-11-25T21:00:00Z",
+			         "prediction_lock_at":"2026-11-25T20:55:00Z","actual_start_at":null,"finished_at":null,"status":"finished"},
+			"home_team":`+firstTeam+`,"away_team":`+secondTeam+`}`)
 		execSQL(t, db, "ALTER TABLE matches RENAME TO unavailable_matches")
 		assertError(t, request("get_view_stages", ""), 500, "INTERNAL_ERROR")
 		assertError(t, request("get_view_stage", `{"id":22}`), 500, "INTERNAL_ERROR")
 		assertError(t, request("get_finished_matches", `{"id":22}`), 500, "INTERNAL_ERROR")
+		assertError(t, request("get_finished_match", `{"id":34}`), 500, "INTERNAL_ERROR")
 	})
 }

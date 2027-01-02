@@ -94,7 +94,7 @@ const matchWithTeamsColumns = `
 	away.id, away.name, away.short_name, away.logo_url`
 
 // A NULL match ID from the left join means the stage exists but has no matching fixtures.
-func scanMatchWithTeams(rows *sql.Rows, extra ...any) (*model.MatchWithTeams, error) {
+func scanMatchWithTeams(row interface{ Scan(...any) error }, extra ...any) (*model.MatchWithTeams, error) {
 	var item model.MatchWithTeams
 	var matchID, homeID, awayID sql.NullInt64
 	var scheduledStart, predictionLock sql.NullTime
@@ -105,7 +105,7 @@ func scanMatchWithTeams(rows *sql.Rows, extra ...any) (*model.MatchWithTeams, er
 		&homeID, &homeName, &item.HomeTeam.ShortName, &item.HomeTeam.LogoURL,
 		&awayID, &awayName, &item.AwayTeam.ShortName, &item.AwayTeam.LogoURL,
 	}
-	if err := rows.Scan(append(dest, extra...)...); err != nil {
+	if err := row.Scan(append(dest, extra...)...); err != nil {
 		return nil, err
 	}
 	if !matchID.Valid {
@@ -154,6 +154,27 @@ func (r *PredictionRepository) GetFinishedMatches(ctx context.Context, tournamen
 		return nil, ErrNotFound
 	}
 	return matches, nil
+}
+
+func (r *PredictionRepository) GetFinishedMatch(ctx context.Context, tournamentID, matchID int64) (model.FinishedMatch, error) {
+	row := r.db.QueryRowContext(ctx, `
+		SELECT `+matchWithTeamsColumns+`, s.id, s.name
+		FROM matches m
+		JOIN tournament_stages s ON s.id = m.stage_id
+		JOIN teams home ON home.id = m.home_team_id
+		JOIN teams away ON away.id = m.away_team_id
+		WHERE s.tournament_id = $1 AND m.id = $2 AND m.status = 'finished'
+	`, tournamentID, matchID)
+	var result model.FinishedMatch
+	match, err := scanMatchWithTeams(row, &result.Stage.ID, &result.Stage.Name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.FinishedMatch{}, ErrNotFound
+	}
+	if err != nil {
+		return model.FinishedMatch{}, fmt.Errorf("get finished match: %w", err)
+	}
+	result.MatchWithTeams = *match
+	return result, nil
 }
 
 func (r *PredictionRepository) GetUserPredictions(ctx context.Context, tournamentID, participantID, stageID int64) ([]model.MatchWithPrediction, error) {

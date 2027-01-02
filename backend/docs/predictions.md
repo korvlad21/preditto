@@ -126,6 +126,14 @@ HTTP 200 returns only matches with status `finished`, ordered by ascending `sche
 
 An existing stage with no finished matches returns `{"success":true,"data":[]}`. An unknown stage or a stage outside the selected tournament returns HTTP 404 with `TOURNAMENT_STAGE_NOT_FOUND`. Validation, errors and cache headers follow [Get one stage](#get-one-stage). Use [get_view_stage](#get-one-stage-for-viewing-predictions) for stage details, match counts and scoring rules.
 
+## Get one finished match
+
+`POST /api/predictions/get_finished_match` requires a Bearer access token and active participation in the selected tournament. Send `{"id":42}` with a positive int64 **match ID**. Query parameters and client-supplied tournament or participant IDs are ignored.
+
+HTTP 200 returns a single object in `data`. It has the same `match`, `home_team` and `away_team` fields and nullability as an item in [Get finished matches](#get-finished-matches), plus `stage` with only `id` and `name`. The match must have status `finished` regardless of stage status. No predictions are returned.
+
+An unknown match, a match outside the selected tournament or any other match status returns HTTP 404 with `MATCH_NOT_FOUND`. Validation, access errors, internal errors and cache headers follow [Get one stage](#get-one-stage).
+
 ## Save a prediction
 
 `POST /api/predictions/save_prediction` requires a Bearer access token. Send a JSON object with all three integer fields.

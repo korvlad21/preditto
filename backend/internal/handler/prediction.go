@@ -114,7 +114,7 @@ func (h *PredictionHandler) GetStage(c *gin.Context) {
 		return
 	}
 	stage, err := h.service.GetStage(c.Request.Context(), req.tournamentID, req.participantID, req.stageID)
-	respondStageRead(c, stage, err)
+	respondPredictionRead(c, stage, err, response.TournamentStageNotFound)
 }
 
 // GetViewStage returns one stage with scoring rules and match progress.
@@ -137,7 +137,7 @@ func (h *PredictionHandler) GetViewStage(c *gin.Context) {
 		return
 	}
 	stage, err := h.service.GetViewStage(c.Request.Context(), req.tournamentID, req.stageID)
-	respondStageRead(c, stage, err)
+	respondPredictionRead(c, stage, err, response.TournamentStageNotFound)
 }
 
 // GetFinishedMatches returns only finished matches and their teams.
@@ -160,7 +160,31 @@ func (h *PredictionHandler) GetFinishedMatches(c *gin.Context) {
 		return
 	}
 	matches, err := h.service.GetFinishedMatches(c.Request.Context(), req.tournamentID, req.stageID)
-	respondStageRead(c, matches, err)
+	respondPredictionRead(c, matches, err, response.TournamentStageNotFound)
+}
+
+// GetFinishedMatch returns a finished match with its teams and stage.
+// @Summary Get a finished match
+// @Tags Predictions
+// @Description Requires active participation in the selected tournament. The body id identifies a match. Missing matches, matches outside the selected tournament and matches without status finished return MATCH_NOT_FOUND. Cache-Control: no-store.
+// @Accept json
+// @Param request body predictionsdto.GetMatchRequest true "JSON request body"
+// @Produce json
+// @Success 200 {object} apidocs.Success{data=model.FinishedMatch}
+// @Failure 400 {object} apidocs.Error "INVALID_REQUEST (invalid body or missing/invalid id)"
+// @Failure 401 {object} apidocs.Error "UNAUTHORIZED"
+// @Failure 404 {object} apidocs.Error "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or MATCH_NOT_FOUND"
+// @Failure 500 {object} apidocs.Error "INTERNAL_ERROR"
+// @Security BearerAuth
+// @Router /api/predictions/get_finished_match [post]
+func (h *PredictionHandler) GetFinishedMatch(c *gin.Context) {
+	var req predictionsdto.GetMatchRequest
+	ctx := bindPredictionRead(c, &req)
+	if ctx == nil {
+		return
+	}
+	match, err := h.service.GetFinishedMatch(c.Request.Context(), ctx.tournamentID, req.ID)
+	respondPredictionRead(c, match, err, response.MatchNotFound)
 }
 
 // GetUserPredictions returns the stage's matches and the current participant's predictions.
@@ -183,7 +207,7 @@ func (h *PredictionHandler) GetUserPredictions(c *gin.Context) {
 		return
 	}
 	matches, err := h.service.GetUserPredictions(c.Request.Context(), req.tournamentID, req.participantID, req.stageID)
-	respondStageRead(c, matches, err)
+	respondPredictionRead(c, matches, err, response.TournamentStageNotFound)
 }
 
 type stageRead struct {
@@ -192,21 +216,29 @@ type stageRead struct {
 }
 
 func bindStageRead(c *gin.Context) *stageRead {
-	ctx := getPredictionContext(c)
-	if ctx == nil {
-		return nil
-	}
 	var req predictionsdto.GetStageRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.AbortError(c, http.StatusBadRequest, response.InvalidRequest)
+	ctx := bindPredictionRead(c, &req)
+	if ctx == nil {
 		return nil
 	}
 	return &stageRead{predictionContext: *ctx, stageID: req.ID}
 }
 
-func respondStageRead(c *gin.Context, data any, err error) {
+func bindPredictionRead(c *gin.Context, req any) *predictionContext {
+	ctx := getPredictionContext(c)
+	if ctx == nil {
+		return nil
+	}
+	if err := c.ShouldBindJSON(req); err != nil {
+		response.AbortError(c, http.StatusBadRequest, response.InvalidRequest)
+		return nil
+	}
+	return ctx
+}
+
+func respondPredictionRead(c *gin.Context, data any, err error, notFoundCode string) {
 	if errors.Is(err, repository.ErrNotFound) {
-		response.AbortError(c, http.StatusNotFound, response.TournamentStageNotFound)
+		response.AbortError(c, http.StatusNotFound, notFoundCode)
 		return
 	}
 	if err != nil {

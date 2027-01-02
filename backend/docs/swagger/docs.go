@@ -475,6 +475,81 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/predictions/get_finished_match": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Requires active participation in the selected tournament. The body id identifies a match. Missing matches, matches outside the selected tournament and matches without status finished return MATCH_NOT_FOUND. Cache-Control: no-store.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Predictions"
+                ],
+                "summary": "Get a finished match",
+                "parameters": [
+                    {
+                        "description": "JSON request body",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/predictions.GetMatchRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/apidocs.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.FinishedMatch"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "INVALID_REQUEST (invalid body or missing/invalid id)",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHORIZED",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "USER_NOT_FOUND, TOURNAMENT_NOT_SELECTED, TOURNAMENT_PARTICIPANT_NOT_FOUND or MATCH_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/apidocs.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/api/predictions/get_finished_matches": {
             "post": {
                 "security": [
@@ -1970,6 +2045,32 @@ const docTemplate = `{
                 }
             }
         },
+        "model.FinishedMatch": {
+            "type": "object",
+            "properties": {
+                "away_team": {
+                    "$ref": "#/definitions/model.MatchTeam"
+                },
+                "home_team": {
+                    "$ref": "#/definitions/model.MatchTeam"
+                },
+                "match": {
+                    "$ref": "#/definitions/model.Match"
+                },
+                "stage": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "format": "int64"
+                        },
+                        "name": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "model.Match": {
             "type": "object",
             "properties": {
@@ -2413,6 +2514,21 @@ const docTemplate = `{
                         false
                     ],
                     "example": false
+                }
+            }
+        },
+        "predictions.GetMatchRequest": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "id": {
+                    "description": "Required positive signed 64-bit match ID.",
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "example": 42
                 }
             }
         },

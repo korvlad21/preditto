@@ -8,6 +8,14 @@ type MatchWithTeams struct {
 	AwayTeam MatchTeam `json:"away_team"`
 }
 
+type FinishedMatch struct {
+	Stage struct {
+		ID   int64  `json:"id" format:"int64"`
+		Name string `json:"name"`
+	} `json:"stage"`
+	MatchWithTeams
+}
+
 type MatchWithPrediction struct {
 	MatchWithTeams
 	Prediction *Prediction `json:"prediction" extensions:"x-nullable"`

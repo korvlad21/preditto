@@ -37,6 +37,10 @@ func (s *PredictionService) GetFinishedMatches(ctx context.Context, tournamentID
 	return s.predictions.GetFinishedMatches(ctx, tournamentID, stageID)
 }
 
+func (s *PredictionService) GetFinishedMatch(ctx context.Context, tournamentID, matchID int64) (model.FinishedMatch, error) {
+	return s.predictions.GetFinishedMatch(ctx, tournamentID, matchID)
+}
+
 func (s *PredictionService) GetUserPredictions(ctx context.Context, tournamentID, participantID, stageID int64) ([]model.MatchWithPrediction, error) {
 	return s.predictions.GetUserPredictions(ctx, tournamentID, participantID, stageID)
 }
